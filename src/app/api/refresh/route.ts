@@ -1,55 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-    invalidateCache,
-    getContestsCacheKey,
-    getWithSWR,
-    checkRateLimit,
-} from '@/lib/cache';
+import { checkRateLimit } from '@/lib/cache';
+import { refreshContestsCache } from '@/features/contests/services/contest-queries.service';
 
-// Optional: Add a secret token for security (set CACHE_REFRESH_TOKEN in env)
+// Optional token behavior is intentionally preserved in this refactor.
+// Refresh endpoint hardening is a separate security change.
 const REFRESH_TOKEN = process.env.CACHE_REFRESH_TOKEN;
 
-/**
- * Get client IP for rate limiting
- */
 function getClientIP(request: NextRequest): string {
-    // Vercel/Cloudflare headers
     const forwarded = request.headers.get('x-forwarded-for');
+
     if (forwarded) {
         return forwarded.split(',')[0].trim();
     }
 
-    const realIp = request.headers.get('x-real-ip');
-    if (realIp) {
-        return realIp;
-    }
-
-    return 'unknown';
+    return request.headers.get('x-real-ip') || 'unknown';
 }
 
-/**
- * POST /api/refresh
- * Manually invalidate and optionally rebuild the contests cache.
- *
- * Rate limited: 3 requests per minute per IP
- *
- * Query params:
- * - month: number (1-indexed)
- * - year: number
- * - rebuild: 'true' to fetch fresh data immediately
- *
- * Headers:
- * - Authorization: Bearer <CACHE_REFRESH_TOKEN>
- *   (if configured, bypasses rate limiting)
- */
 export async function POST(request: NextRequest) {
     try {
         const clientIP = getClientIP(request);
         const authHeader = request.headers.get('authorization');
         const token = authHeader?.replace('Bearer ', '');
-        const hasValidToken = REFRESH_TOKEN && token === REFRESH_TOKEN;
+        const hasValidToken = Boolean(REFRESH_TOKEN && token === REFRESH_TOKEN);
 
-        // Rate limit check (skip if valid token provided)
         if (!hasValidToken) {
             const rateLimit = await checkRateLimit(clientIP);
 
@@ -80,44 +53,28 @@ export async function POST(request: NextRequest) {
         const month = monthParam ? parseInt(monthParam, 10) - 1 : undefined;
         const year = yearParam ? parseInt(yearParam, 10) : undefined;
 
-        const cacheKey = getContestsCacheKey(month, year);
+        const refreshResult = await refreshContestsCache(month, year, rebuild);
 
-        // Invalidate cache
-        const invalidated = await invalidateCache([cacheKey]);
+        console.log(
+            `Invalidated ${refreshResult.invalidated} cache entries for key: ${refreshResult.cacheKey}`
+        );
 
-        console.log(`Invalidated ${invalidated} cache entries for key: ${cacheKey}`);
-
-        const result: {
-            success: boolean;
-            invalidated: number;
-            keys: string[];
-            rebuilt?: string[];
-            timestamp: string;
-        } = {
-            success: true,
-            invalidated,
-            keys: [cacheKey],
-            timestamp: new Date().toISOString(),
-        };
-
-        // Optionally rebuild cache immediately
-        if (rebuild) {
-            const { fetchContestsData } = await import('../contests/route');
-
-            await getWithSWR(
-                cacheKey,
-                () => fetchContestsData(month, year),
-                { forceFresh: true }
-            );
-
-            result.rebuilt = ['contests'];
-        }
-
-        return NextResponse.json(result, {
-            headers: {
-                'Cache-Control': 'no-store',
+        return NextResponse.json(
+            {
+                success: true,
+                invalidated: refreshResult.invalidated,
+                keys: [refreshResult.cacheKey],
+                ...(refreshResult.rebuilt
+                    ? { rebuilt: refreshResult.rebuilt }
+                    : {}),
+                timestamp: new Date().toISOString(),
             },
-        });
+            {
+                headers: {
+                    'Cache-Control': 'no-store',
+                },
+            }
+        );
     } catch (error) {
         console.error('Refresh API error:', error);
 
@@ -131,11 +88,10 @@ export async function POST(request: NextRequest) {
     }
 }
 
-// Also support GET for simple invalidation (no rebuild)
+// Preserved for backward compatibility. Removing mutation through GET should be
+// handled as a separately coordinated API behavior change.
 export async function GET(request: NextRequest) {
     const url = new URL(request.url);
-
-    // Ensure GET never triggers a rebuild
     url.searchParams.delete('rebuild');
 
     return POST(

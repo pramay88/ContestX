@@ -3,15 +3,14 @@ import { ArrowRight } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PlatformMarquee } from "@/components/PlatformMarquee";
 import { getPlatformOptions } from '@/lib/platforms';
-import { getWithSWR, getContestsCacheKey } from '@/lib/cache';
-import { fetchContestsData } from '@/app/api/contests/route';
+import { getCachedContests } from '@/features/contests/services/contest-queries.service';
 
 export const dynamic = 'force-dynamic';
 
 const PLATFORM_COUNT = getPlatformOptions('contest').length;
 
 async function getHomeStats() {
-  const { data: contests } = await getWithSWR(getContestsCacheKey(), () => fetchContestsData());
+  const { data: contests } = await getCachedContests();
 
   const now = new Date();
   const today = new Date(now);
@@ -37,8 +36,6 @@ export default async function Home() {
   return (
     <main className="bg-(--bg-page)">
       <div className="mx-auto flex max-w-[1300px] flex-col gap-16 px-4 py-14 md:px-6 lg:py-20">
-
-        {/* Hero */}
         <section className="text-center">
           <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-lg border border-(--border) bg-(--bg-card) px-3 py-1.5 font-mono text-xs font-medium text-(--text-secondary)">
             <span className="relative flex h-1.5 w-1.5">
@@ -74,7 +71,6 @@ export default async function Home() {
 
         <PlatformMarquee />
 
-        {/* Stats */}
         <section className="grid grid-cols-1 divide-y divide-(--border) overflow-hidden rounded-3xl border border-(--border) bg-(--bg-card) sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-(--text-muted)">
