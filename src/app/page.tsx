@@ -1,60 +1,131 @@
-import { Suspense } from 'react';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { SiteFooter } from '@/components/SiteFooter';
-import { PlatformMarquee } from '@/components/PlatformMarquee';
-import { getPlatformOptions } from '@/lib/platforms';
-import { HomeStats } from '@/features/contests/components/HomeStats';
-import { HomeStatsSkeleton } from '@/features/contests/components/HomeStatsSkeleton';
+import { Suspense } from "react";
+import Link from "next/link";
+import {
+  ArrowDownRight,
+  ArrowRight,
+  Radio,
+} from "lucide-react";
+import { SiteFooter } from "@/components/SiteFooter";
+import { PlatformMarquee } from "@/components/PlatformMarquee";
+import { getPlatformOptions } from "@/lib/platforms";
+import { HomeStats } from "@/features/contests/components/HomeStats";
+import { HomeStatsSkeleton } from "@/features/contests/components/HomeStatsSkeleton";
 
-export const dynamic = 'force-dynamic';
+const PLATFORM_COUNT = getPlatformOptions("contest").length;
 
-const PLATFORM_COUNT = getPlatformOptions('contest').length;
-
-export default function Home() {
+function LivePicturePanel() {
   return (
-    <main className="bg-(--bg-page)">
-      <div className="mx-auto flex max-w-[1300px] flex-col gap-16 px-4 py-14 md:px-6 lg:py-20">
-        <section className="text-center">
-          <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-lg border border-(--border) bg-(--bg-card) px-3 py-1.5 font-mono text-xs font-medium text-(--text-secondary)">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-(--accent) opacity-75" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-(--accent)" />
-            </span>
-            live across {PLATFORM_COUNT} contest platforms
-          </div>
-
-          <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight text-(--text-primary) md:text-6xl">
-            Never miss a coding contest again.
-          </h1>
-
-          <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-(--text-secondary) md:text-lg">
-            Discover, track, and join coding contests from all major competitive programming platforms.
-          </p>
-
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/contests"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-(--accent) px-5 py-3 text-sm font-semibold text-white shadow-sm transition-transform hover:scale-[1.02]"
-            >
-              See upcoming contests <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/about"
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-(--border) px-5 py-3 text-sm font-semibold text-(--text-primary) transition-colors hover:bg-(--bg-card-hover)"
-            >
-              How it works
-            </Link>
-          </div>
-        </section>
-
-        <PlatformMarquee />
-
+    <div className="cx-live-picture-panel">
+      <div className="cx-live-picture-heading">
+        <div>
+          <span className="cx-mono cx-live-picture-index">02 — THE LIVE PICTURE</span>
+          <h2>The schedule.<br /><span>At a glance.</span></h2>
+        </div>
+        <span className="cx-live-picture-indicator cx-mono">
+          <span aria-hidden="true" />
+          LIVE
+        </span>
+      </div>
+      <p className="cx-live-picture-description">
+        Upcoming contests and activity, in one quick view.
+      </p>
+      <div className="cx-live-picture-stats">
         <Suspense fallback={<HomeStatsSkeleton />}>
           <HomeStats />
         </Suspense>
+      </div>
+      <div className="cx-live-picture-footer">
+        <span className="cx-mono">CONTESTX / LIVE INDEX</span>
+        <span className="cx-mono">CX / 002</span>
+      </div>
+    </div>
+  );
+}
 
-        <SiteFooter />
+export default function Home() {
+  return (
+    <main className="cx-home">
+      <div className="cx-shell">
+        <section className="cx-hero" aria-labelledby="home-title">
+          <div className="cx-hero-copy">
+            <div className="cx-eyebrow">
+              <span className="cx-eyebrow-mark"><Radio size={13} /></span>
+              <span>THE COMPETITIVE PROGRAMMING INDEX</span>
+              <span className="cx-eyebrow-rule" />
+              <span className="cx-mono">{PLATFORM_COUNT} PLATFORMS</span>
+            </div>
+
+            <h1 id="home-title">
+              Your next<br />
+              contest is<br />
+              <span className="cx-title-accent">closer than</span><br />
+              you think<span className="cx-title-period">.</span>
+            </h1>
+
+            <p className="cx-hero-description">
+              Every round. Every platform. One clear schedule. Spend less time
+              hunting for contests and more time preparing for the ones that count.
+            </p>
+
+            <div className="cx-hero-actions">
+              <Link href="/contests" className="cx-button-primary">
+                Explore contests <ArrowRight size={17} />
+              </Link>
+              <Link href="/about" className="cx-button-quiet">
+                About ContestX <ArrowDownRight size={16} />
+              </Link>
+            </div>
+
+            <div className="cx-hero-meta">
+              <span><span className="cx-meta-dot" /> A clearer view of what&apos;s next</span>
+              <span className="cx-mono">DESIGNED FOR DOERS</span>
+            </div>
+          </div>
+
+          <div className="cx-hero-visual">
+            <LivePicturePanel />
+          </div>
+
+          <div className="cx-hero-side-label cx-mono" aria-hidden="true">
+            DISCOVER / TRACK / COMPETE
+          </div>
+        </section>
+
+        <section className="cx-platform-section" aria-labelledby="platform-heading">
+          <div className="cx-section-rail">
+            <span className="cx-mono">PLATFORM COVERAGE</span>
+            <h2 id="platform-heading">
+              The platforms you use.<br />
+              <span>Finally in sync.</span>
+            </h2>
+            <p>One place to scan the competitive programming landscape.</p>
+          </div>
+          <div className="cx-platform-content">
+            <PlatformMarquee />
+            <div className="cx-platform-note">
+              <span className="cx-mono">COVERAGE</span>
+              <span>{PLATFORM_COUNT} contest platforms and counting</span>
+            </div>
+          </div>
+        </section>
+
+
+        <section className="cx-final-cta">
+          <div className="cx-cta-orbit" aria-hidden="true" />
+          <div className="cx-cta-content">
+            <span className="cx-mono">YOUR NEXT ROUND STARTS HERE</span>
+            <h2>Make every<br />contest count<span>.</span></h2>
+            <p>Get a clearer view of what&apos;s ahead. Your next challenge is out there.</p>
+          </div>
+          <Link href="/contests" className="cx-button-light">
+            View contest schedule <ArrowRight size={17} />
+          </Link>
+          <span className="cx-cta-index cx-mono">CX / 001</span>
+        </section>
+      </div>
+
+      <div className="cx-footer-wrap">
+        <div className="cx-shell"><SiteFooter /></div>
       </div>
     </main>
   );

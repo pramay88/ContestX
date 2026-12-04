@@ -1,27 +1,80 @@
+
+import Link from "next/link";
+import {
+    ArrowLeft,
+    ArrowUpRight,
+    MessageSquareText,
+    Send,
+} from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export default function ContactPage() {
     return (
-        <main className="bg-(--bg-page)">
-            <div className="mx-auto flex max-w-[1300px] flex-col gap-10 px-4 py-10 md:px-6">
-                {/* Centered Content */}
-                <div className="flex flex-col items-center gap-10">
-                    <section className="max-w-2xl space-y-3 text-center">
-                        <h1 className="text-3xl font-semibold tracking-tight text-(--text-primary) md:text-4xl">
-                            We&apos;d love to hear from you.
-                        </h1>
+        <main className="cx-page-shell">
+            <div className="cx-page-wrap">
 
-                        <p className="text-base leading-7 text-(--text-secondary)">
-                            Have a question, found a bug, want to suggest a feature. Send us a message and we&apos;ll
-                            get back to you as soon as possible.
+                <header className="cx-page-topbar">
+                    <Link href="/" className="cx-back-link">
+                        <ArrowLeft size={15} aria-hidden="true" />
+                        Back to ContestX
+                    </Link>
+
+                    <span className="cx-eyebrow">
+                        CONTESTX / CONTACT
+                    </span>
+                </header>
+
+                {/* Contact hero + form */}
+                <section
+                    className="cx-contact-hero"
+                    aria-labelledby="contact-title"
+                >
+                    {/* Left column */}
+                    <div className="cx-contact-content">
+
+                        <div className="cx-contact-heading">
+                            <span className="cx-kicker">
+                                <MessageSquareText size={14} />
+                                OPEN CHANNEL
+                            </span>
+
+                            <h1 id="contact-title">
+                                Good products
+                                <br />
+                                start with
+                                <br />
+                                <span>good conversations.</span>
+                            </h1>
+
+                            <p>
+                                Found something broken? Have an idea that could
+                                make contest tracking better? Send it our way.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    {/* Right column */}
+                    <div className="cx-contact-form-panel">
+                        <div className="cx-contact-form-header">
+                            <div>
+                                <span className="cx-card-index">
+                                    01 / MESSAGE
+                                </span>
+                            </div>
+
+                        </div>
+
+                        <div className="cx-contact-form-card">
+                            <ContactForm />
+                        </div>
+
+                        <p className="cx-contact-form-footnote">
+                            Your feedback helps us make ContestX better.
                         </p>
-                    </section>
-
-                    <section className="w-full max-w-2xl">
-                        <ContactForm />
-                    </section>
-                </div>
+                    </div>
+                </section>
 
                 <SiteFooter />
             </div>

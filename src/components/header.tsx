@@ -3,6 +3,7 @@
 import { ContestaLogo } from '@/components/ContestaLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { CalendarDays, List, Search } from 'lucide-react';
+import Link from 'next/link';
 
 interface HeaderProps {
     search: string;
@@ -16,45 +17,60 @@ const MOBILE_VIEWS = [
     { id: 'list', label: 'List view', icon: List },
 ] as const;
 
-export function Header({ search, onSearchChange, mobileView, onMobileViewChange }: HeaderProps) {
+export function Header({
+    search,
+    onSearchChange,
+    mobileView,
+    onMobileViewChange,
+}: HeaderProps) {
     return (
-        <header className="sticky top-0 z-40 border-b border-(--border) bg-(--bg-header) backdrop-blur-md">
-            <div className="mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-3 md:px-6">
+        <header className="sticky top-0 z-40 border-b border-(--border) bg-(--bg-header)/90 backdrop-blur-xl">
+            <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 py-3 md:px-6">
+
                 {/* Brand */}
-                <div className="flex flex-shrink-0 items-center gap-2.5">
-                    <ContestaLogo className="h-9 w-9" />
-                    <h1 className="font-mono text-[17px] font-bold leading-none tracking-tight text-(--text-primary)">
-                        Contesta<span className="text-(--accent)">.io</span>
-                    </h1>
-                </div>
+                <Link
+                    href="/"
+                    aria-label="ContestX home"
+                    className="group flex shrink-0 items-center gap-2.5"
+                >
+                    <ContestaLogo className="h-9 w-9 transition-transform duration-200 group-hover:scale-105" />
+
+                    <span className="font-mono text-[17px] font-bold tracking-tight text-(--text-primary)">
+                        Contest<span className="text-(--accent)">X</span>
+                    </span>
+                </Link>
 
                 <div className="flex-1" />
 
-                {/* Desktop search + theme */}
-                <div className="hidden items-center gap-2 sm:flex">
+                {/* Desktop controls */}
+                <div className="hidden items-center gap-3 sm:flex">
                     <label className="relative block">
                         <span className="sr-only">Search contests</span>
+
                         <Search
-                            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-(--text-muted)"
-                            strokeWidth={2.5}
+                            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--text-muted)"
                         />
+
                         <input
-                            type="text"
-                            placeholder="Search contests..."
+                            type="search"
+                            placeholder="Find a contest..."
                             value={search}
                             onChange={(e) => onSearchChange(e.target.value)}
-                            className="w-52 rounded-lg border border-(--border) bg-(--bg-card) py-2 pl-9 pr-4 text-xs text-(--text-primary) outline-none transition-colors focus:border-(--accent) md:w-64"
+                            className="w-52 rounded-xl border border-(--border) bg-(--bg-card) py-2.5 pl-10 pr-4 text-xs text-(--text-primary) outline-none transition-all placeholder:text-(--text-muted) focus:border-(--accent) focus:ring-2 focus:ring-(--accent)/10 md:w-64"
                         />
                     </label>
+
                     <ThemeToggle />
                 </div>
 
-                {/* Mobile view toggle + theme */}
-                <div className="flex items-center gap-1.5 sm:hidden">
+                {/* Mobile controls */}
+                <div className="flex items-center gap-2 sm:hidden">
                     <ThemeToggle />
-                    <div className="flex items-center gap-1 rounded-lg border border-(--border) bg-(--bg-card) p-1">
+
+                    <div className="flex items-center gap-1 rounded-xl border border-(--border) bg-(--bg-card) p-1">
                         {MOBILE_VIEWS.map(({ id, label, icon: Icon }) => {
                             const active = mobileView === id;
+
                             return (
                                 <button
                                     key={id}
@@ -62,12 +78,12 @@ export function Header({ search, onSearchChange, mobileView, onMobileViewChange 
                                     aria-label={label}
                                     aria-pressed={active}
                                     onClick={() => onMobileViewChange(id)}
-                                    className={`rounded-md p-1.5 transition-colors ${active
-                                            ? 'bg-(--accent) text-white'
-                                            : 'text-(--text-secondary) hover:bg-(--bg-card-hover)'
+                                    className={`rounded-lg p-2 transition-colors ${active
+                                        ? 'bg-(--accent) text-white'
+                                        : 'text-(--text-secondary) hover:bg-(--bg-card-hover)'
                                         }`}
                                 >
-                                    <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                    <Icon className="h-4 w-4" />
                                 </button>
                             );
                         })}

@@ -1,52 +1,83 @@
-import Link from 'next/link';
-import { AppSection } from '@/components/AppSection';
-import { SiteFooter } from '@/components/SiteFooter';
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, CalendarDays, Compass, Layers3 } from "lucide-react";
+import { SiteFooter } from "@/components/SiteFooter";
+
+const principles = [
+    {
+        number: "01",
+        icon: Compass,
+        title: "One place to discover",
+        description: "Bring contests from multiple competitive programming platforms into one clear view.",
+    },
+    {
+        number: "02",
+        icon: CalendarDays,
+        title: "A better way to plan",
+        description: "See what is coming up, find the contests that fit your schedule, and plan ahead.",
+    },
+    {
+        number: "03",
+        icon: Layers3,
+        title: "Built around the workflow",
+        description: "Keep contest discovery and planning simple, focused, and easy to return to.",
+    },
+];
 
 export default function AboutPage() {
     return (
-        <main className="bg-(--bg-page)">
-            <div className="mx-auto flex max-w-[1300px] flex-col gap-16 px-4 py-14 md:px-6 lg:py-20">
+        <main className="cx-page-shell">
+            <div className="cx-page-wrap">
+                <header className="cx-page-topbar">
+                    <Link href="/" className="cx-back-link">
+                        <ArrowRight size={15} aria-hidden="true" />
+                        ContestX home
+                    </Link>
+                    <span className="cx-eyebrow">CONTESTX / ABOUT</span>
+                </header>
 
-                <div className="mx-auto flex w-full max-w-3xl flex-col gap-12">
-                    {/* Hero / story */}
-                    <section className="mx-auto max-w-4xl text-center">
-                        {/* <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-lg border border-(--border) bg-(--bg-card) px-3 py-1.5 font-mono text-xs font-medium text-(--text-secondary)">
-                        About
-                    </div> */}
-                        <span className='text-5xl'>
-                            About{" "}
-                            <span className="font-mono text-5xl font-bold tracking-tight text-(--text-primary)">
-                                Contest<span className="text-(--accent)">Forge</span>
-                            </span>
-                        </span>
+                <section className="cx-about-hero" aria-labelledby="about-title">
+                    <div className="cx-about-hero-meta">
+                        <span className="cx-kicker">THE STORY SO FAR</span>
+                        <span className="cx-card-index">INDEPENDENT PROJECT / BUILT FOR THE COMMUNITY</span>
+                    </div>
+                    <h1 id="about-title">Less time searching.<br /><span>More time solving.</span></h1>
+                    <div className="cx-about-intro">
+                        <p>ContestX started as a simple idea: bring competitive programming contests from across the internet into one place.</p>
+                        <p>What began as a personal project grew into a tool for anyone who wants a clearer view of upcoming contests and a simpler way to plan their participation.</p>
+                    </div>
+                    <div className="cx-about-stamp" aria-hidden="true">
+                        <span>DISCOVER</span>
+                        <span>PLAN</span>
+                        <span>COMPETE<span className="cx-stamp-dot">.</span></span>
+                    </div>
+                </section>
 
-                        <div className="mt-6 space-y-4 text-center text-base leading-7 text-(--text-secondary) md:text-lg">
-                            <p>
-                                Started as a hobby project to gather all the contests happening
-                                around the internet in one place.
-                            </p>
-                            <p>
-                                But as time passed, I realized it could be a great tool for people who are
-                                actually looking for contests to participate in.
-                            </p>
+                <section className="cx-principles-section" aria-labelledby="principles-title">
+                    <div className="cx-section-heading">
+                        <div className="cx-section-label"><span>01</span><span>WHAT WE’RE BUILDING</span></div>
+                        <h2 id="principles-title">A small tool with<br />a clear purpose.</h2>
+                    </div>
+                    <div className="cx-principles-grid">
+                        {principles.map(({ number, icon: Icon, title, description }) => (
+                            <article className="cx-principle-card" key={number}>
+                                <div className="cx-principle-top">
+                                    <span>{number}</span>
+                                    <Icon size={19} aria-hidden="true" />
+                                </div>
+                                <h3>{title}</h3>
+                                <p>{description}</p>
+                            </article>
+                        ))}
+                    </div>
+                </section>
 
-                        </div>
-                    </section>
-
-
-                    {/* Contact */}
-                    <AppSection title="Found a bug? Have a Question?">
-                        <div className="space-y-4 text-sm text-(--text-secondary)">
-                            <p>The contact page takes feedback, questions, and platform requests directly.</p>
-                            <Link
-                                href="/contact"
-                                className="inline-flex rounded-lg bg-(--accent) px-4 py-2 text-sm font-semibold text-white transition-transform hover:scale-[1.02]"
-                            >
-                                Open contact page
-                            </Link>
-                        </div>
-                    </AppSection>
-                </div>
+                <section className="cx-about-cta">
+                    <div>
+                        <span className="cx-kicker">HAVE AN IDEA?</span>
+                        <h2>Help make the<br />next iteration better.</h2>
+                    </div>
+                    <Link href="/contact" className="cx-primary-link">Get in touch <ArrowUpRight size={17} /></Link>
+                </section>
 
                 <SiteFooter />
             </div>
