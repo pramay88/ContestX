@@ -1,12 +1,15 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
+
+const SITE_URL = "https://contestx.vercel.app";
 
 export default function robots(): MetadataRoute.Robots {
     return {
         rules: {
             userAgent: "*",
             allow: "/",
+            disallow: ["/api/"],
         },
-        sitemap: "https://contestx.vercel.app/sitemap.xml",
-        host: "https://contestx.vercel.app",
+        sitemap: `${SITE_URL}/sitemap.xml`,
+        host: SITE_URL,
     };
 }
