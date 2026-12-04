@@ -1,12 +1,11 @@
+import { randomUUID } from 'node:crypto';
+import { after } from 'next/server';
 import { Redis } from '@upstash/redis';
 
-// Lazy-initialize Redis client to avoid errors when env vars aren't set
 let redis: Redis | null = null;
 
 function getRedis(): Redis | null {
-    if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
-        return null;
-    }
+    if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) return null;
     if (!redis) {
         redis = new Redis({
             url: process.env.UPSTASH_REDIS_REST_URL,
@@ -16,12 +15,14 @@ function getRedis(): Redis | null {
     return redis;
 }
 
-// Cache configuration
 const CACHE_CONFIG = {
-    FRESH_TTL: 30 * 60,      // 30 minutes - data considered fresh
-    STALE_TTL: 35 * 60,      // 20 minutes - total TTL (5 min stale window)
-    STALE_MARKER_PREFIX: 'stale:',
-};
+    FRESH_TTL_SECONDS: 30 * 60,
+    TOTAL_TTL_SECONDS: 35 * 60,
+    LOCK_PREFIX: 'lock:cache:',
+    LOCK_TTL_SECONDS: 60,
+    COLD_MISS_WAIT_MS: 8_000,
+    POLL_INTERVAL_MS: 300,
+} as const;
 
 interface CacheEntry<T> {
     data: T;
@@ -29,238 +30,294 @@ interface CacheEntry<T> {
     freshUntil: number;
 }
 
-interface CacheResult<T> {
+export interface CacheResult<T> {
     data: T;
     source: 'cache' | 'fetch';
     isStale: boolean;
 }
 
-/**
- * Get data with SWR (stale-while-revalidate) strategy
- * - Fresh data: return immediately
- * - Stale data: return immediately + trigger background refresh
- * - No data: fetch, store, return
- */
-export async function getWithSWR<T>(
-    key: string,
-    fetchFn: () => Promise<T>,
-    options?: { forceFresh?: boolean }
-): Promise<CacheResult<T>> {
-    const now = Date.now();
-    const redisClient = getRedis();
+export class CachePopulationTimeoutError extends Error {
+    readonly retryAfterSeconds = 3;
 
-    // Check if Redis is configured
-    if (!redisClient) {
-        console.warn('Upstash Redis not configured, fetching directly');
-        const data = await fetchFn();
-        return { data, source: 'fetch', isStale: false };
-    }
-
-    try {
-        // Force fresh fetch if requested
-        if (options?.forceFresh) {
-            return await fetchAndCache(key, fetchFn);
-        }
-
-        // Try to get cached data
-        const cached = await redisClient.get<CacheEntry<T>>(key);
-
-        if (cached) {
-            const isFresh = now < cached.freshUntil;
-
-            if (isFresh) {
-                // Fresh data - return immediately
-                console.log(`Cache HIT (fresh): ${key}`);
-                return { data: cached.data, source: 'cache', isStale: false };
-            }
-
-            // Stale data - return immediately and trigger background refresh
-            console.log(`Cache HIT (stale): ${key} - triggering background refresh`);
-            
-            // Trigger background refresh (don't await)
-            triggerBackgroundRefresh(key, fetchFn).catch((err) => {
-                console.error(`Background refresh failed for ${key}:`, err);
-            });
-
-            return { data: cached.data, source: 'cache', isStale: true };
-        }
-
-        // Cache miss - fetch and store
-        console.log(`Cache MISS: ${key}`);
-        return await fetchAndCache(key, fetchFn);
-    } catch (error) {
-        console.error(`Cache error for ${key}:`, error);
-        // Fallback to direct fetch on cache error
-        const data = await fetchFn();
-        return { data, source: 'fetch', isStale: false };
+    constructor(key: string) {
+        super(`Contest data is being populated. Retry shortly. Cache key: ${key}`);
+        this.name = 'CachePopulationTimeoutError';
     }
 }
 
-/**
- * Fetch data and store in cache
- */
-async function fetchAndCache<T>(
-    key: string,
-    fetchFn: () => Promise<T>
-): Promise<CacheResult<T>> {
-    const redisClient = getRedis();
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const lockKeyFor = (key: string) => `${CACHE_CONFIG.LOCK_PREFIX}${key}`;
+
+async function acquireLock(redisClient: Redis, key: string): Promise<string | null> {
+    const token = randomUUID();
+    const result = await redisClient.set(lockKeyFor(key), token, {
+        ex: CACHE_CONFIG.LOCK_TTL_SECONDS,
+        nx: true,
+    });
+    return result === 'OK' ? token : null;
+}
+
+async function releaseLock(redisClient: Redis, key: string, token: string): Promise<void> {
+    const script = `
+        if redis.call("GET", KEYS[1]) == ARGV[1] then
+            return redis.call("DEL", KEYS[1])
+        end
+        return 0
+    `;
+    await redisClient.eval(script, [lockKeyFor(key)], [token]);
+}
+
+async function readEntry<T>(redisClient: Redis, key: string): Promise<CacheEntry<T> | null> {
+    return redisClient.get<CacheEntry<T>>(key);
+}
+
+function toCacheResult<T>(
+    entry: CacheEntry<T>,
+    source: CacheResult<T>['source'] = 'cache',
+): CacheResult<T> {
+    return {
+        data: entry.data,
+        source,
+        isStale: Date.now() >= entry.freshUntil,
+    };
+}
+
+// Fetch exactly once. A Redis SET failure must not cause a second provider fetch.
+async function fetchAndCache<T>(key: string, fetchFn: () => Promise<T>): Promise<CacheResult<T>> {
     const data = await fetchFn();
     const now = Date.now();
-
     const entry: CacheEntry<T> = {
         data,
         timestamp: now,
-        freshUntil: now + CACHE_CONFIG.FRESH_TTL * 1000,
+        freshUntil: now + CACHE_CONFIG.FRESH_TTL_SECONDS * 1000,
     };
 
-    // Store with total TTL (fresh + stale window)
+    const redisClient = getRedis();
     if (redisClient) {
-        await redisClient.set(key, entry, { ex: CACHE_CONFIG.STALE_TTL });
-        console.log(`Cached: ${key} (TTL: ${CACHE_CONFIG.STALE_TTL}s)`);
+        try {
+            await redisClient.set(key, entry, { ex: CACHE_CONFIG.TOTAL_TTL_SECONDS });
+            console.info(`[cache] stored ${key}`);
+        } catch (error) {
+            console.error(`[cache] write failed for ${key}; serving fetched data`, error);
+        }
     }
 
     return { data, source: 'fetch', isStale: false };
 }
 
-/**
- * Background refresh - uses a lock to prevent thundering herd
- */
-async function triggerBackgroundRefresh<T>(
+async function populateColdCache<T>(
+    redisClient: Redis,
     key: string,
-    fetchFn: () => Promise<T>
-): Promise<void> {
+    fetchFn: () => Promise<T>,
+): Promise<CacheResult<T>> {
+    const deadline = Date.now() + CACHE_CONFIG.COLD_MISS_WAIT_MS;
+
+    while (Date.now() < deadline) {
+        const existing = await readEntry<T>(redisClient, key);
+        if (existing) return toCacheResult(existing);
+
+        const token = await acquireLock(redisClient, key);
+        if (token) {
+            try {
+                const racedEntry = await readEntry<T>(redisClient, key);
+                if (racedEntry) return toCacheResult(racedEntry);
+
+                console.info(`[cache] cold miss lock acquired: ${key}`);
+                return await fetchAndCache(key, fetchFn);
+            } finally {
+                try {
+                    await releaseLock(redisClient, key, token);
+                } catch (error) {
+                    console.error(`[cache] lock release failed for ${key}`, error);
+                }
+            }
+        }
+
+        await sleep(Math.min(CACHE_CONFIG.POLL_INTERVAL_MS, Math.max(0, deadline - Date.now())));
+    }
+
+    throw new CachePopulationTimeoutError(key);
+}
+
+async function forceRefreshWithLock<T>(
+    redisClient: Redis,
+    key: string,
+    fetchFn: () => Promise<T>,
+): Promise<CacheResult<T>> {
+    const initialEntry = await readEntry<T>(redisClient, key);
+    const initialTimestamp = initialEntry?.timestamp ?? 0;
+    const deadline = Date.now() + CACHE_CONFIG.COLD_MISS_WAIT_MS;
+
+    while (Date.now() < deadline) {
+        const token = await acquireLock(redisClient, key);
+        if (token) {
+            try {
+                return await fetchAndCache(key, fetchFn);
+            } finally {
+                try {
+                    await releaseLock(redisClient, key, token);
+                } catch (error) {
+                    console.error(`[cache] lock release failed for ${key}`, error);
+                }
+            }
+        }
+
+        const current = await readEntry<T>(redisClient, key);
+        if (current && current.timestamp > initialTimestamp) return toCacheResult(current);
+        await sleep(CACHE_CONFIG.POLL_INTERVAL_MS);
+    }
+
+    throw new CachePopulationTimeoutError(key);
+}
+
+async function triggerBackgroundRefresh<T>(key: string, fetchFn: () => Promise<T>): Promise<void> {
     const redisClient = getRedis();
     if (!redisClient) return;
 
-    const lockKey = `${CACHE_CONFIG.STALE_MARKER_PREFIX}${key}`;
-
-    // Try to acquire lock (30 second TTL)
-    const acquired = await redisClient.set(lockKey, '1', { ex: 30, nx: true });
-
-    if (!acquired) {
-        console.log(`Background refresh already in progress for: ${key}`);
-        return;
-    }
-
+    let token: string | null = null;
     try {
-        const data = await fetchFn();
-        const now = Date.now();
+        token = await acquireLock(redisClient, key);
+        if (!token) {
+            console.info(`[cache] refresh already running: ${key}`);
+            return;
+        }
 
-        const entry: CacheEntry<T> = {
-            data,
-            timestamp: now,
-            freshUntil: now + CACHE_CONFIG.FRESH_TTL * 1000,
-        };
-
-        await redisClient.set(key, entry, { ex: CACHE_CONFIG.STALE_TTL });
-        console.log(`Background refresh complete: ${key}`);
+        console.info(`[cache] background refresh started: ${key}`);
+        await fetchAndCache(key, fetchFn);
+        console.info(`[cache] background refresh finished: ${key}`);
+    } catch (error) {
+        console.error(`[cache] background refresh failed for ${key}`, error);
     } finally {
-        // Release lock
-        await redisClient.del(lockKey);
+        if (token) {
+            try {
+                await releaseLock(redisClient, key, token);
+            } catch (error) {
+                console.error(`[cache] lock release failed for ${key}`, error);
+            }
+        }
     }
 }
 
-/**
- * Invalidate cache entries by pattern or specific key
- */
+function scheduleBackgroundRefresh<T>(key: string, fetchFn: () => Promise<T>): void {
+    try {
+        // Next.js after() is integrated with the platform's post-response lifecycle.
+        after(async () => {
+            await triggerBackgroundRefresh(key, fetchFn);
+        });
+    } catch (error) {
+        // Outside a request context, rely on the scheduled Cron warmer rather
+        // than launching an untracked promise.
+        console.error(`[cache] unable to schedule background refresh for ${key}`, error);
+    }
+}
+
+export async function getWithSWR<T>(
+    key: string,
+    fetchFn: () => Promise<T>,
+    options?: { forceFresh?: boolean },
+): Promise<CacheResult<T>> {
+    const redisClient = getRedis();
+
+    if (!redisClient) {
+        console.warn(`[cache] Redis not configured; fetching directly: ${key}`);
+        const data = await fetchFn();
+        return { data, source: 'fetch', isStale: false };
+    }
+
+    if (options?.forceFresh) {
+        // Do not retry fetchFn when an error occurs here: it may be a provider
+        // failure, and invoking it again would duplicate the upstream request.
+        return forceRefreshWithLock(redisClient, key, fetchFn);
+    }
+
+    let cached: CacheEntry<T> | null;
+    try {
+        cached = await readEntry<T>(redisClient, key);
+    } catch (error) {
+        console.error(`[cache] read failed for ${key}; fetching directly`, error);
+        const data = await fetchFn();
+        return { data, source: 'fetch', isStale: false };
+    }
+
+    if (cached) {
+        const result = toCacheResult(cached);
+        if (!result.isStale) {
+            console.info(`[cache] HIT fresh: ${key}`);
+            return result;
+        }
+
+        console.info(`[cache] HIT stale: ${key}`);
+        scheduleBackgroundRefresh(key, fetchFn);
+        return result;
+    }
+
+    console.info(`[cache] MISS: ${key}`);
+    // Provider errors propagate once; do not invoke fetchFn a second time.
+    // Transient Redis coordination errors also propagate and are observable
+    // instead of silently creating a thundering herd.
+    return populateColdCache(redisClient, key, fetchFn);
+}
+
 export async function invalidateCache(keys: string[]): Promise<number> {
     const redisClient = getRedis();
-    if (!redisClient) {
-        return 0;
-    }
+    if (!redisClient) return 0;
 
     try {
         let deleted = 0;
-        for (const key of keys) {
-            const result = await redisClient.del(key);
-            deleted += result;
-            // Also delete any stale marker
-            await redisClient.del(`${CACHE_CONFIG.STALE_MARKER_PREFIX}${key}`);
-        }
-        console.log(`Invalidated ${deleted} cache entries`);
+        for (const key of keys) deleted += await redisClient.del(key);
+        console.info(`[cache] invalidated ${deleted} entries`);
         return deleted;
     } catch (error) {
-        console.error('Cache invalidation error:', error);
+        console.error('[cache] invalidation failed', error);
         return 0;
     }
 }
 
-/**
- * Generate cache key for contests
- */
 export function getContestsCacheKey(month?: number, year?: number): string {
     const now = new Date();
-    const m = month !== undefined ? month : now.getMonth();
-    const y = year !== undefined ? year : now.getFullYear();
-    return `contests:${y}:${m}`;
+    const targetMonth = month !== undefined ? month : now.getMonth();
+    const targetYear = year !== undefined ? year : now.getFullYear();
+    return `contests:${targetYear}:${targetMonth}`;
 }
 
-/**
- * Generate cache key for hackathons
- */
 export function getHackathonsCacheKey(): string {
     return 'hackathons';
 }
 
-/**
- * Get all known cache keys for invalidation
- */
 export function getAllCacheKeys(month?: number, year?: number): string[] {
-    return [
-        getContestsCacheKey(month, year),
-        getHackathonsCacheKey(),
-    ];
+    return [getContestsCacheKey(month, year), getHackathonsCacheKey()];
 }
 
-// Rate limiting configuration
 const RATE_LIMIT_CONFIG = {
-    WINDOW_SECONDS: 60,      // 1 minute window
-    MAX_REQUESTS: 3,         // Max 3 refresh requests per minute per IP
+    WINDOW_SECONDS: 60,
+    MAX_REQUESTS: 3,
     PREFIX: 'ratelimit:refresh:',
-};
+} as const;
 
 interface RateLimitResult {
     allowed: boolean;
     remaining: number;
-    resetIn: number; // seconds until reset
+    resetIn: number;
 }
 
-/**
- * Check rate limit for an identifier (e.g., IP address)
- */
 export async function checkRateLimit(identifier: string): Promise<RateLimitResult> {
     const redisClient = getRedis();
-    
-    // If Redis not configured, allow all requests
     if (!redisClient) {
         return { allowed: true, remaining: RATE_LIMIT_CONFIG.MAX_REQUESTS, resetIn: 0 };
     }
 
     const key = `${RATE_LIMIT_CONFIG.PREFIX}${identifier}`;
-    
     try {
-        // Increment counter
         const count = await redisClient.incr(key);
-        
-        // Set expiry on first request
-        if (count === 1) {
-            await redisClient.expire(key, RATE_LIMIT_CONFIG.WINDOW_SECONDS);
-        }
-        
-        // Get TTL for reset time
+        if (count === 1) await redisClient.expire(key, RATE_LIMIT_CONFIG.WINDOW_SECONDS);
         const ttl = await redisClient.ttl(key);
-        
-        const allowed = count <= RATE_LIMIT_CONFIG.MAX_REQUESTS;
-        const remaining = Math.max(0, RATE_LIMIT_CONFIG.MAX_REQUESTS - count);
-        
         return {
-            allowed,
-            remaining,
+            allowed: count <= RATE_LIMIT_CONFIG.MAX_REQUESTS,
+            remaining: Math.max(0, RATE_LIMIT_CONFIG.MAX_REQUESTS - count),
             resetIn: ttl > 0 ? ttl : RATE_LIMIT_CONFIG.WINDOW_SECONDS,
         };
     } catch (error) {
-        console.error('Rate limit check error:', error);
-        // On error, allow the request
+        console.error('[rate-limit] check failed', error);
         return { allowed: true, remaining: RATE_LIMIT_CONFIG.MAX_REQUESTS, resetIn: 0 };
     }
 }
