@@ -1,103 +1,84 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { checkRateLimit } from '@/lib/cache';
-import { refreshContestsCache } from '@/features/contests/services/contest-queries.service';
+import { timingSafeEqual } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { assertSameOrigin, verifyCsrf } from "@/lib/firebase/csrf";
+import { requireAdmin } from "@/lib/firebase/session";
+import { refreshContestsCache } from "@/features/contests/services/contest-queries.service";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/firebase/rate-limit";
 
-// Optional token behavior is intentionally preserved in this refactor.
-// Refresh endpoint hardening is a separate security change.
-const REFRESH_TOKEN = process.env.CACHE_REFRESH_TOKEN;
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-function getClientIP(request: NextRequest): string {
-    const forwarded = request.headers.get('x-forwarded-for');
+function hasValidAutomationToken(request: NextRequest): boolean {
+  const expected = process.env.CACHE_REFRESH_TOKEN;
+  const supplied = request.headers.get("authorization") ?? "";
+  if (!expected || !supplied.startsWith("Bearer ")) return false;
+  const actualBuffer = Buffer.from(supplied.slice(7));
+  const expectedBuffer = Buffer.from(expected);
+  return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
+}
 
-    if (forwarded) {
-        return forwarded.split(',')[0].trim();
-    }
-
-    return request.headers.get('x-real-ip') || 'unknown';
+async function isAuthorized(request: NextRequest) {
+  if (hasValidAutomationToken(request)) return { authorized: true as const, actor: "automation" };
+  if (!assertSameOrigin(request) || !verifyCsrf(request)) return { authorized: false as const };
+  try {
+    const admin = await requireAdmin();
+    return { authorized: true as const, actor: admin.uid };
+  } catch {
+    return { authorized: false as const };
+  }
 }
 
 export async function POST(request: NextRequest) {
-    try {
-        const clientIP = getClientIP(request);
-        const authHeader = request.headers.get('authorization');
-        const token = authHeader?.replace('Bearer ', '');
-        const hasValidToken = Boolean(REFRESH_TOKEN && token === REFRESH_TOKEN);
+  const authorization = await isAuthorized(request);
+  if (!authorization.authorized) {
+    return NextResponse.json({ error: "Unauthorized" }, {
+      status: 401,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+  }
 
-        if (!hasValidToken) {
-            const rateLimit = await checkRateLimit(clientIP);
+  // Limit dashboard-triggered refreshes; trusted automation remains independently
+  // protected by its high-entropy bearer secret and deployment secret storage.
+  if (authorization.actor !== "automation") {
+    const limit = await enforceRateLimit({
+      key: `admin:cache-refresh:uid:${authorization.actor}`,
+      limit: 3,
+      windowSeconds: 60,
+    });
+    if (!limit.allowed) return rateLimitResponse(limit);
+  }
 
-            if (!rateLimit.allowed) {
-                return NextResponse.json(
-                    {
-                        error: 'Rate limit exceeded',
-                        message: `Too many refresh requests. Try again in ${rateLimit.resetIn} seconds.`,
-                        resetIn: rateLimit.resetIn,
-                    },
-                    {
-                        status: 429,
-                        headers: {
-                            'Retry-After': String(rateLimit.resetIn),
-                            'X-RateLimit-Remaining': '0',
-                            'X-RateLimit-Reset': String(rateLimit.resetIn),
-                        },
-                    }
-                );
-            }
-        }
-
-        const searchParams = request.nextUrl.searchParams;
-        const monthParam = searchParams.get('month');
-        const yearParam = searchParams.get('year');
-        const rebuild = searchParams.get('rebuild') === 'true';
-
-        const month = monthParam ? parseInt(monthParam, 10) - 1 : undefined;
-        const year = yearParam ? parseInt(yearParam, 10) : undefined;
-
-        const refreshResult = await refreshContestsCache(month, year, rebuild);
-
-        console.log(
-            `Invalidated ${refreshResult.invalidated} cache entries for key: ${refreshResult.cacheKey}`
-        );
-
-        return NextResponse.json(
-            {
-                success: true,
-                invalidated: refreshResult.invalidated,
-                keys: [refreshResult.cacheKey],
-                ...(refreshResult.rebuilt
-                    ? { rebuilt: refreshResult.rebuilt }
-                    : {}),
-                timestamp: new Date().toISOString(),
-            },
-            {
-                headers: {
-                    'Cache-Control': 'no-store',
-                },
-            }
-        );
-    } catch (error) {
-        console.error('Refresh API error:', error);
-
-        return NextResponse.json(
-            {
-                error: 'Failed to refresh cache',
-                details: error instanceof Error ? error.message : 'Unknown error',
-            },
-            { status: 500 }
-        );
+  try {
+    const params = request.nextUrl.searchParams;
+    const monthValue = params.get("month");
+    const yearValue = params.get("year");
+    const month = monthValue === null ? undefined : Number(monthValue) - 1;
+    const year = yearValue === null ? undefined : Number(yearValue);
+    if (month !== undefined && (!Number.isInteger(month) || month < 0 || month > 11)) {
+      return NextResponse.json({ error: "Invalid month." }, { status: 400 });
     }
+    if (year !== undefined && (!Number.isInteger(year) || year < 2000 || year > 2100)) {
+      return NextResponse.json({ error: "Invalid year." }, { status: 400 });
+    }
+
+    const result = await refreshContestsCache(month, year, params.get("rebuild") === "true");
+    return NextResponse.json({
+      success: true,
+      invalidated: result.invalidated,
+      cacheKey: result.cacheKey,
+      ...(result.rebuilt ? { rebuilt: result.rebuilt } : {}),
+      timestamp: new Date().toISOString(),
+    }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  } catch (error) {
+    console.error("[api/refresh] Cache refresh failed:", error);
+    return NextResponse.json({ error: "Failed to refresh contest cache." }, { status: 500 });
+  }
 }
 
-// Preserved for backward compatibility. Removing mutation through GET should be
-// handled as a separately coordinated API behavior change.
-export async function GET(request: NextRequest) {
-    const url = new URL(request.url);
-    url.searchParams.delete('rebuild');
-
-    return POST(
-        new NextRequest(url, {
-            method: 'POST',
-            headers: request.headers,
-        })
-    );
+// Cache mutation must never be triggered by a crawler, prefetch, or link preview.
+export async function GET() {
+  return NextResponse.json({ error: "Method not allowed. Use POST." }, {
+    status: 405,
+    headers: { Allow: "POST", "Cache-Control": "no-store, max-age=0" },
+  });
 }

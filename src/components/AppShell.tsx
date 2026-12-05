@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ContestaLogo } from '@/components/ContestaLogo';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { AccountMenu } from '@/components/auth/AccountMenu';
 
 const NAV_ITEMS = [
     { href: '/', label: 'Home', icon: '⌂' },
@@ -142,8 +143,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         })}
                     </nav>
 
-                    {/* Theme */}
-                    <div className="shrink-0">
+                    {/* Account and theme */}
+                    <div className="flex shrink-0 items-center gap-2">
+                        <AccountMenu />
                         <ThemeToggle />
                     </div>
                 </div>
@@ -165,7 +167,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                 </Link>
 
-                <div className="flex shrink-0 items-center">
+                <div className="flex shrink-0 items-center gap-2">
+                    <AccountMenu />
                     <ThemeToggle />
                 </div>
             </header>
