@@ -88,6 +88,52 @@ export async function storeContactSubmission(input: ContactSubmissionInput): Pro
     return submission;
 }
 
+const VALID_STATUSES: ContactSubmissionStatus[] = ["new", "in_progress", "resolved"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Handles both legacy JSON strings and Upstash values already decoded as objects. */
+export function parseContactSubmission(value: unknown): ContactSubmission | null {
+    let parsed: unknown = value;
+
+    if (typeof parsed === "string") {
+        try {
+            parsed = JSON.parse(parsed);
+        } catch {
+            return null;
+        }
+    }
+
+    if (!isRecord(parsed)) return null;
+
+    const { id, type, name, subject, message, createdAt } = parsed;
+    if (
+        typeof id !== "string" || !id || id.length > 80 ||
+        typeof type !== "string" || !["feedback", "question", "testimonial"].includes(type) ||
+        typeof name !== "string" ||
+        typeof subject !== "string" ||
+        typeof message !== "string" ||
+        typeof createdAt !== "string" || Number.isNaN(Date.parse(createdAt))
+    ) {
+        return null;
+    }
+
+    return {
+        id,
+        type: type as ContactSubmissionType,
+        name,
+        ...(typeof parsed.email === "string" ? { email: parsed.email } : {}),
+        subject,
+        message,
+        createdAt,
+        status: VALID_STATUSES.includes(parsed.status as ContactSubmissionStatus)
+            ? (parsed.status as ContactSubmissionStatus)
+            : "new",
+    };
+}
+
 export async function getContactSubmissionStats(): Promise<{ total: number; recent: ContactSubmission[] }> {
     const redis = getRedis();
 
@@ -97,16 +143,22 @@ export async function getContactSubmissionStats(): Promise<{ total: number; rece
 
     const [total, recent, statuses] = await Promise.all([
         redis.get<number>(CONTACT_SUBMISSIONS_COUNT_KEY),
-        redis.lrange<string>(CONTACT_SUBMISSIONS_KEY, 0, 4),
+        redis.lrange<unknown>(CONTACT_SUBMISSIONS_KEY, 0, 4),
         redis.hgetall<Record<string, ContactSubmissionStatus>>(CONTACT_SUBMISSION_STATUSES_KEY),
     ]);
 
+    const parsed = recent
+        .map(parseContactSubmission)
+        .filter((item): item is ContactSubmission => item !== null);
+
     return {
         total: Number(total ?? 0),
-        recent: recent.map((item) => {
-            const submission = JSON.parse(item) as ContactSubmission;
-            return { ...submission, status: statuses?.[submission.id] ?? submission.status ?? 'new' };
-        }),
+        recent: parsed.map((submission) => ({
+            ...submission,
+            status: VALID_STATUSES.includes(statuses?.[submission.id] as ContactSubmissionStatus)
+                ? statuses![submission.id]
+                : submission.status,
+        })),
     };
 }
 
@@ -122,11 +174,8 @@ export async function updateContactSubmissionStatus(
 
     // Confirm the submission exists before creating a status entry. The hash update itself
     // is atomic, and status metadata is kept separate to preserve existing list records.
-    const stored = await redis.lrange<string>(CONTACT_SUBMISSIONS_KEY, 0, MAX_STORED_SUBMISSIONS - 1);
-    const exists = stored.some((item) => {
-        try { return (JSON.parse(item) as ContactSubmission).id === id; }
-        catch { return false; }
-    });
+    const stored = await redis.lrange<unknown>(CONTACT_SUBMISSIONS_KEY, 0, MAX_STORED_SUBMISSIONS - 1);
+    const exists = stored.some((item) => parseContactSubmission(item)?.id === id);
     if (!exists) return false;
 
     await redis.hset(CONTACT_SUBMISSION_STATUSES_KEY, { [id]: status });

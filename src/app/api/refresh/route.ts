@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { assertSameOrigin, verifyCsrf } from "@/lib/firebase/csrf";
 import { requireAdmin } from "@/lib/firebase/session";
 import { refreshContestsCache } from "@/features/contests/services/contest-queries.service";
+import { enforceRateLimit, rateLimitResponse } from "@/lib/firebase/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,23 +17,35 @@ function hasValidAutomationToken(request: NextRequest): boolean {
   return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
-async function isAuthorized(request: NextRequest): Promise<boolean> {
-  if (hasValidAutomationToken(request)) return true;
-  if (!assertSameOrigin(request) || !verifyCsrf(request)) return false;
+async function isAuthorized(request: NextRequest) {
+  if (hasValidAutomationToken(request)) return { authorized: true as const, actor: "automation" };
+  if (!assertSameOrigin(request) || !verifyCsrf(request)) return { authorized: false as const };
   try {
-    await requireAdmin();
-    return true;
+    const admin = await requireAdmin();
+    return { authorized: true as const, actor: admin.uid };
   } catch {
-    return false;
+    return { authorized: false as const };
   }
 }
 
 export async function POST(request: NextRequest) {
-  if (!(await isAuthorized(request))) {
+  const authorization = await isAuthorized(request);
+  if (!authorization.authorized) {
     return NextResponse.json({ error: "Unauthorized" }, {
       status: 401,
       headers: { "Cache-Control": "no-store, max-age=0" },
     });
+  }
+
+  // Limit dashboard-triggered refreshes; trusted automation remains independently
+  // protected by its high-entropy bearer secret and deployment secret storage.
+  if (authorization.actor !== "automation") {
+    const limit = await enforceRateLimit({
+      key: `admin:cache-refresh:uid:${authorization.actor}`,
+      limit: 3,
+      windowSeconds: 60,
+    });
+    if (!limit.allowed) return rateLimitResponse(limit);
   }
 
   try {

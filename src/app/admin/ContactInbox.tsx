@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { ContactSubmission, ContactSubmissionStatus } from "@/lib/contact";
 
 type Props = { submissions: ContactSubmission[] };
@@ -18,6 +18,10 @@ const STATUS_LABELS: Record<ContactSubmissionStatus, string> = {
 
 export function ContactInbox({ submissions }: Props) {
   const [items, setItems] = useState(submissions);
+  useEffect(() => {
+    setItems(submissions);
+  }, [submissions]);
+
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
