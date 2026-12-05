@@ -1,4 +1,12 @@
 {
+  "overrides": {
+    "jwks-rsa": {
+      "jose": "4.15.9"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "name": "contests",
   "version": "0.1.0",
   "private": true,
