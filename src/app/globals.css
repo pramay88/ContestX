@@ -25,6 +25,8 @@
   --shadow-md: 0 12px 30px rgba(30, 27, 20, .09);
   --cx-panel: #e9e5dc;
   --cx-grid: rgba(25, 27, 26, .07);
+  --font-inter: "Inter Variable", sans-serif;
+  --font-jetbrains-mono: "JetBrains Mono Variable", monospace;
 }
 
 .dark {
