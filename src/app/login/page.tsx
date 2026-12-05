@@ -2,8 +2,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, LockKeyhole, Sparkles } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { getCurrentSession } from "@/lib/firebase/session";
+import { redirect } from "next/navigation";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const session = await getCurrentSession();
+  if (session) redirect("/contests");
   return (
     <main className="cx-page-shell">
       <div className="cx-page-wrap">

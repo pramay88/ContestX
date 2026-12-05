@@ -16,8 +16,17 @@ import {
 } from "firebase/auth";
 import { ArrowRight, Chrome, LoaderCircle, LockKeyhole } from "lucide-react";
 import { getFirebaseAuth } from "@/lib/firebase/client";
+import { AUTH_STATE_CHANGED_EVENT } from "@/components/auth/AuthProvider";
 
 type Mode = "login" | "register";
+
+function getSafeNextPath(): string {
+  const candidate = new URLSearchParams(window.location.search).get("next");
+  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//") || candidate.includes("\\")) {
+    return "/contests";
+  }
+  return candidate;
+}
 
 function getCsrfCookie(): string | null {
   const prefix = "cx_csrf=";
@@ -66,6 +75,13 @@ function friendlyError(error: unknown): string {
       return "Email or password is incorrect.";
     case "auth/invalid-email":
       return "Enter a valid email address.";
+    case "auth/email-already-in-use":
+      return "An account already exists for this email. Try signing in instead.";
+    case "auth/operation-not-allowed":
+      return "This sign-in method is currently unavailable.";
+    case "auth/expired-action-code":
+    case "auth/invalid-action-code":
+      return "This verification or reset link is invalid or has expired. Request a new one.";
     case "auth/weak-password":
       return "Choose a stronger password (at least 8 characters).";
     case "auth/too-many-requests":
@@ -77,7 +93,7 @@ function friendlyError(error: unknown): string {
     case "auth/network-request-failed":
       return "Network error. Check your connection and try again.";
     default:
-      return "Something went wrong. Please try again.";
+      return "Unable to complete sign-in. Please try again.";
   }
 }
 
@@ -94,7 +110,8 @@ export function AuthForm() {
     const auth = getFirebaseAuth();
     await establishServerSession(idToken);
     await signOut(auth);
-    router.replace("/contests");
+    window.dispatchEvent(new Event(AUTH_STATE_CHANGED_EVENT));
+    router.replace(getSafeNextPath());
     router.refresh();
   }
 
@@ -135,12 +152,8 @@ export function AuthForm() {
       }
     } catch (caught) {
       setError(friendlyError(caught));
-      try {
-        const auth = getFirebaseAuth();
-        if (auth.currentUser) await signOut(auth).catch(() => undefined);
-      } catch {
-        // Firebase configuration may be missing; preserve the original error message.
-      }
+      const auth = getFirebaseAuth();
+      if (auth.currentUser) await signOut(auth).catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -158,12 +171,8 @@ export function AuthForm() {
       await completeSignIn(await credential.user.getIdToken());
     } catch (caught) {
       setError(friendlyError(caught));
-      try {
-        const auth = getFirebaseAuth();
-        if (auth.currentUser) await signOut(auth).catch(() => undefined);
-      } catch {
-        // Firebase configuration may be missing; preserve the original error message.
-      }
+      const auth = getFirebaseAuth();
+      if (auth.currentUser) await signOut(auth).catch(() => undefined);
     } finally {
       setBusy(false);
     }
