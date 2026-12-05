@@ -6,6 +6,7 @@ import "@fontsource-variable/jetbrains-mono";
 
 import "./globals.css";
 import "./cx-pages.css";
+import "./auth.css"
 
 import { Analytics } from "@vercel/analytics/react";
 import { AppShell } from "@/components/AppShell";
