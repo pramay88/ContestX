@@ -170,3 +170,166 @@
     object-fit: cover;
     border-radius: 50%;
 }
+
+/* Verification pending screen */
+
+.cx-verification {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    width: 100%;
+    padding: 12px 0;
+}
+
+.cx-verification-icon {
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    color: var(--accent, #f97316);
+    background: color-mix(in srgb, var(--accent, #f97316) 12%, transparent);
+}
+
+.cx-verification-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--accent, #f97316);
+}
+
+.cx-verification h2 {
+    margin: 0;
+    font-size: clamp(23px, 4vw, 30px);
+    font-weight: 750;
+    letter-spacing: -0.04em;
+}
+
+.cx-verification-description {
+    max-width: 390px;
+    margin: 0;
+    color: var(--text-secondary, #777);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.cx-verification-email {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1px solid var(--border, rgba(128, 128, 128, 0.2));
+    border-radius: 12px;
+    background: var(--surface-secondary, rgba(128, 128, 128, 0.06));
+    font-size: 14px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.cx-verification-resend,
+.cx-verification-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 160ms ease, color 160ms ease;
+}
+
+.cx-verification-resend {
+    color: var(--accent, #f97316);
+}
+
+.cx-verification-back {
+    color: var(--text-secondary, #777);
+}
+
+.cx-verification-resend:disabled,
+.cx-verification-back:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.cx-verification-help {
+    margin: 4px 0 0;
+    color: var(--text-secondary, #888);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+    .cx-verification {
+        gap: 14px;
+    }
+
+    .cx-verification-icon {
+        width: 56px;
+        height: 56px;
+    }
+}
+
+
+/* Password visibility toggle */
+
+.cx-password-input-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.cx-password-input-wrap .cx-form-input {
+    width: 100%;
+    padding-right: 46px;
+}
+
+.cx-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 30px;
+    height: 30px;
+    padding: 0;
+
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+
+    color: var(--text-secondary, #888);
+    cursor: pointer;
+
+    transition:
+        color 150ms ease,
+        background-color 150ms ease;
+}
+
+.cx-password-toggle:hover {
+    color: var(--accent, #f97316);
+    background: rgba(128, 128, 128, 0.1);
+}
+
+.cx-password-toggle:focus-visible {
+    outline: 2px solid var(--accent, #f97316);
+    outline-offset: 2px;
+}
+
+.cx-password-toggle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Verification feedback variants */
+
+.cx-form-info {
+    /* Uses the existing neutral alert styling. */
+    color: var(--text-secondary, inherit);
+}
