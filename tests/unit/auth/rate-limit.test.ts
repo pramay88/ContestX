@@ -36,6 +36,23 @@ describe('security rate limiter', () => {
     await expect(enforceRateLimit({ key: 'test', limit: 2, windowSeconds: 30 })).resolves.toMatchObject({ allowed: false, reason: 'unavailable' });
   });
 
+  it('uses the configured window when Redis reports a non-positive TTL', async () => {
+    getRedisMock.mockReturnValue({ incr: vi.fn().mockResolvedValue(1), expire: vi.fn().mockResolvedValue(1), ttl: vi.fn().mockResolvedValue(-1) });
+    await expect(enforceRateLimit({ key: 'ttl-edge', limit: 2, windowSeconds: 45 })).resolves.toMatchObject({ allowed: true, remaining: 1, resetIn: 45 });
+  });
+
+  it('fails open on Redis operation errors outside production', async () => {
+    getRedisMock.mockReturnValue({ incr: vi.fn().mockRejectedValue(new Error('redis offline')) });
+    await expect(enforceRateLimit({ key: 'dev-error', limit: 4, windowSeconds: 60 })).resolves.toEqual({ allowed: true, remaining: 4, resetIn: 0 });
+  });
+
+  it('returns a 503 with Retry-After when the limiter is unavailable', () => {
+    const response = rateLimitResponse({ allowed: false, remaining: 0, resetIn: 31, reason: 'unavailable' });
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('31');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('rejects invalid limiter configuration', async () => {
     getRedisMock.mockReturnValue(null);
     await expect(enforceRateLimit({ key: '', limit: 0, windowSeconds: 0 })).rejects.toThrow('Invalid rate-limit configuration');

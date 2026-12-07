@@ -59,6 +59,30 @@ describe('PATCH /api/admin/contact/[id]', () => {
     expect((await PATCH(makeRequest({ status: 'resolved' }), context)).status).toBe(404);
   });
 
+  it('stops when the admin mutation rate limit is reached', async () => {
+    mocks.enforceRateLimit.mockResolvedValue({ allowed: false, remaining: 0, resetIn: 20 });
+    mocks.rateLimitResponse.mockReturnValue(new Response('limited', { status: 429 }));
+    expect((await PATCH(makeRequest({ status: 'resolved' }), context)).status).toBe(429);
+    expect(mocks.updateContactSubmissionStatus).not.toHaveBeenCalled();
+  });
+
+  it('rejects oversized, malformed, and structurally invalid bodies', async () => {
+    const oversized = new NextRequest('https://contestx.example/api/admin/contact/submission-1', {
+      method: 'PATCH', headers: { origin: 'https://contestx.example', 'content-type': 'application/json', 'content-length': '3000' }, body: JSON.stringify({ status: 'resolved' }),
+    });
+    expect((await PATCH(oversized, context)).status).toBe(413);
+    const malformed = new NextRequest('https://contestx.example/api/admin/contact/submission-1', {
+      method: 'PATCH', headers: { origin: 'https://contestx.example', 'content-type': 'application/json' }, body: '{',
+    });
+    expect((await PATCH(malformed, context)).status).toBe(400);
+    expect((await PATCH(makeRequest(null), context)).status).toBe(400);
+  });
+
+  it('rejects empty or oversized route IDs', async () => {
+    expect((await PATCH(makeRequest({ status: 'resolved' }), { params: Promise.resolve({ id: '' }) })).status).toBe(400);
+    expect((await PATCH(makeRequest({ status: 'resolved' }), { params: Promise.resolve({ id: 'x'.repeat(81) }) })).status).toBe(400);
+  });
+
   it('does not leak storage errors', async () => {
     mocks.updateContactSubmissionStatus.mockRejectedValue(new Error('private Redis error'));
     const response = await PATCH(makeRequest({ status: 'resolved' }), context);

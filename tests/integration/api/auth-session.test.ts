@@ -55,6 +55,22 @@ describe('POST /api/auth/session', () => {
     expect(mocks.verifyIdToken).not.toHaveBeenCalled();
   });
 
+  it('rejects oversized and malformed JSON request bodies', async () => {
+    const oversized = new NextRequest('https://contestx.example/api/auth/session', {
+      method: 'POST', headers: { origin: 'https://contestx.example', 'content-type': 'application/json', 'content-length': '20000' }, body: JSON.stringify({ idToken: 'valid-token' }),
+    });
+    expect((await POST(oversized)).status).toBe(413);
+    const malformed = new NextRequest('https://contestx.example/api/auth/session', {
+      method: 'POST', headers: { origin: 'https://contestx.example', 'content-type': 'application/json' }, body: '{',
+    });
+    expect((await POST(malformed)).status).toBe(400);
+  });
+
+  it('rejects a missing or oversized ID token', async () => {
+    expect((await POST(makeRequest({}))).status).toBe(400);
+    expect((await POST(makeRequest({ idToken: 'x'.repeat(12_001) }))).status).toBe(400);
+  });
+
   it('requires a verified email before creating a session', async () => {
     mocks.verifyIdToken.mockResolvedValue({ uid: 'user-1', email_verified: false });
     const response = await POST(makeRequest({ idToken: 'valid-token' }));

@@ -44,3 +44,27 @@ Do not run destructive tests against production Redis or Firebase.
 ## Security assertions
 
 Route tests should assert that unauthorized requests do not reach privileged services, error bodies do not expose provider/Redis details, private responses are `no-store`, and cookie flags are correct for the environment.
+
+## Coverage completion (feature/auth)
+
+The coverage run intentionally measures the security-sensitive API boundary and contact persistence modules:
+
+- `src/app/api/**/route.ts` (excluding the cron warmer, which has its own route suite)
+- `src/lib/contact.ts`
+- `src/lib/firebase/csrf.ts`
+- `src/lib/firebase/rate-limit.ts`
+
+The route tests invoke handlers directly with `NextRequest`; they verify response contracts and authorization branches without starting a Next.js server. Contact persistence tests use a mocked Redis client to cover the current Upstash command contract, including missing Redis, malformed stored records, status overlays, and storage failures. They do not prove transaction atomicity or distributed behaviour against a live Upstash database.
+
+Run the final local verification from the project root:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run test:coverage
+npm run test:e2e
+npm run build
+```
+
+Coverage percentages are a diagnostic, not a substitute for meaningful assertions. Do not add global thresholds that force coverage of generated files or unrelated UI code; keep the measured scope explicit and expand it when new security-critical modules are introduced.
