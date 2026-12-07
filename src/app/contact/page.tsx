@@ -1,10 +1,7 @@
-
 import Link from "next/link";
 import {
     ArrowLeft,
-    ArrowUpRight,
     MessageSquareText,
-    Send,
 } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
 import { SiteFooter } from "@/components/SiteFooter";

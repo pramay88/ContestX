@@ -12,7 +12,7 @@ vi.mock('@/lib/firebase/rate-limit', () => ({ enforceRateLimit: mocks.enforceRat
 vi.mock('@/lib/contact', () => ({ storeContactSubmission: mocks.storeContactSubmission, validateContactSubmission: mocks.validateContactSubmission, getContactSubmissionStats: mocks.getContactSubmissionStats }));
 vi.mock('@/lib/firebase/session', () => ({ requireAdmin: mocks.requireAdmin }));
 
-import { POST } from '@/app/api/contact/route';
+import { GET, POST } from '@/app/api/contact/route';
 
 const valid = { type: 'question', name: 'Contest User', email: 'user@example.com', subject: 'A question', message: 'A sufficiently long message.' };
 const request = (body: unknown, headers: Record<string, string> = {}) => new NextRequest('https://contestx.example/api/contact', {
@@ -39,6 +39,17 @@ describe('POST /api/contact', () => {
   it('requires JSON content type', async () => {
     const response = await POST(request(valid, { 'content-type': 'text/plain' }));
     expect(response.status).toBe(415);
+  });
+
+  it('rejects oversized and malformed JSON request bodies', async () => {
+    const oversized = new NextRequest('https://contestx.example/api/contact', {
+      method: 'POST', headers: { origin: 'https://contestx.example', 'content-type': 'application/json', 'content-length': '9000' }, body: JSON.stringify(valid),
+    });
+    expect((await POST(oversized)).status).toBe(413);
+    const malformed = new NextRequest('https://contestx.example/api/contact', {
+      method: 'POST', headers: { origin: 'https://contestx.example', 'content-type': 'application/json' }, body: '{',
+    });
+    expect((await POST(malformed)).status).toBe(400);
   });
 
   it('rejects non-object payloads', async () => {
@@ -72,5 +83,36 @@ describe('POST /api/contact', () => {
     const response = await POST(request(valid));
     expect(response.status).toBe(500);
     expect(await response.text()).not.toContain('Redis secret detail');
+  });
+});
+
+
+describe('GET /api/contact (admin inbox)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.requireAdmin.mockResolvedValue({ uid: 'admin-1' });
+    mocks.getContactSubmissionStats.mockResolvedValue({ total: 2, recent: [{ id: 'submission-1' }] });
+  });
+
+  it('requires an authenticated admin before reading private submissions', async () => {
+    mocks.requireAdmin.mockRejectedValue(new Error('UNAUTHENTICATED'));
+    expect((await GET()).status).toBe(401);
+    mocks.requireAdmin.mockRejectedValue(new Error('FORBIDDEN'));
+    expect((await GET()).status).toBe(403);
+    expect(mocks.getContactSubmissionStats).not.toHaveBeenCalled();
+  });
+
+  it('returns inbox stats without caching personal information', async () => {
+    const response = await GET();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ total: 2, recent: [{ id: 'submission-1' }] });
+    expect(response.headers.get('cache-control')).toContain('no-store');
+  });
+
+  it('returns a safe error when inbox storage fails', async () => {
+    mocks.getContactSubmissionStats.mockRejectedValue(new Error('private Redis details'));
+    const response = await GET();
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain('private Redis details');
   });
 });
