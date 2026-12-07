@@ -45,3 +45,8 @@ next-env.d.ts
 /_next
 
 /project.py
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/

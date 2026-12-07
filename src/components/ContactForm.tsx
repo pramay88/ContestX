@@ -144,7 +144,7 @@ export function ContactForm() {
                         onChange={(event) => setName(event.target.value)}
                         required
                         autoComplete="name"
-                        maxLength={100}
+                        maxLength={80}
                         className="cx-form-input"
                         placeholder="Your name"
                     />
@@ -162,7 +162,7 @@ export function ContactForm() {
                         onChange={(event) => setEmail(event.target.value)}
                         type="email"
                         autoComplete="email"
-                        maxLength={254}
+                        maxLength={120}
                         className="cx-form-input"
                         placeholder="you@example.com"
                     />
@@ -181,7 +181,7 @@ export function ContactForm() {
                     value={subject}
                     onChange={(event) => setSubject(event.target.value)}
                     required
-                    maxLength={150}
+                    maxLength={120}
                     className="cx-form-input"
                     placeholder="What would you like to share?"
                 />
@@ -200,14 +200,14 @@ export function ContactForm() {
                     onChange={(event) => setMessage(event.target.value)}
                     required
                     minLength={10}
-                    maxLength={5000}
+                    maxLength={2000}
                     rows={6}
                     className="cx-form-input cx-form-textarea"
                     placeholder="Write your message here..."
                 />
 
                 <div className="cx-form-character-count">
-                    {message.length}/5000
+                    {message.length}/2000
                 </div>
             </div>
 
