@@ -4,7 +4,7 @@ import { getAuth, type Auth } from "firebase/auth";
 let auth: Auth | undefined;
 
 function getFirebaseConfig() {
-  // Keep each env reference static so Next.js can inline public variables in the browser bundle.
+  // Keep environment references static for Next.js client-side inlining.
   const values = {
     apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -19,10 +19,14 @@ function getFirebaseConfig() {
     ["NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN", values.authDomain],
     ["NEXT_PUBLIC_FIREBASE_PROJECT_ID", values.projectId],
     ["NEXT_PUBLIC_FIREBASE_APP_ID", values.appId],
-  ].filter(([, value]) => !value).map(([name]) => name);
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
 
-  if (missing.length) {
-    throw new Error(`Missing Firebase client configuration: ${missing.join(", ")}`);
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing Firebase client configuration: ${missing.join(", ")}`,
+    );
   }
 
   return values;
@@ -30,11 +34,20 @@ function getFirebaseConfig() {
 
 export function getFirebaseAuth(): Auth {
   if (typeof window === "undefined") {
-    throw new Error("Firebase client authentication can only be initialized in the browser.");
+    throw new Error(
+      "Firebase client authentication can only be initialized in the browser.",
+    );
   }
 
   if (!auth) {
-    const app = getApps().length ? getApp() : initializeApp(getFirebaseConfig());
+    const hasDefaultApp = getApps().some(
+      (app) => app.name === "[DEFAULT]",
+    );
+
+    const app = hasDefaultApp
+      ? getApp()
+      : initializeApp(getFirebaseConfig());
+
     auth = getAuth(app);
   }
 
