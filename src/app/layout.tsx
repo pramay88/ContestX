@@ -6,9 +6,11 @@ import "@fontsource-variable/jetbrains-mono";
 
 import "./globals.css";
 import "./cx-pages.css";
+import "./auth.css";
 
 import { Analytics } from "@vercel/analytics/react";
 import { AppShell } from "@/components/AppShell";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 
 const SITE_URL = "https://contestx.vercel.app";
 const SITE_NAME = "ContestX";
@@ -133,7 +135,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased">
-        <AppShell>{children}</AppShell>
+        <AuthProvider><AppShell>{children}</AppShell></AuthProvider>
 
         <script
           type="application/ld+json"
