@@ -4,7 +4,7 @@ import { Redis } from '@upstash/redis';
 
 let redis: Redis | null = null;
 
-function getRedis(): Redis | null {
+export function getRedis(): Redis | null {
     if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) return null;
     if (!redis) {
         redis = new Redis({
@@ -322,4 +322,3 @@ export async function checkRateLimit(identifier: string): Promise<RateLimitResul
     }
 }
 
-export { getRedis };

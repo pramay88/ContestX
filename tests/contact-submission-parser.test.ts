@@ -39,3 +39,25 @@ describe("parseContactSubmission", () => {
     expect(parseContactSubmission({ ...valid, createdAt: "not-a-date" })).toBeNull();
   });
 });
+
+describe('parseContactSubmission adversarial inputs', () => {
+  it.each([undefined, 0, 42, true, {}, [], 'null', '42', '"text"'])('rejects non-record values %j', (value) => {
+    expect(parseContactSubmission(value)).toBeNull();
+  });
+
+  it('rejects empty and oversized IDs', () => {
+    expect(parseContactSubmission({ ...valid, id: '' })).toBeNull();
+    expect(parseContactSubmission({ ...valid, id: 'x'.repeat(81) })).toBeNull();
+  });
+
+  it('rejects unsupported types and incorrect required field types', () => {
+    expect(parseContactSubmission({ ...valid, type: 'other' })).toBeNull();
+    expect(parseContactSubmission({ ...valid, message: 123 })).toBeNull();
+    expect(parseContactSubmission({ ...valid, createdAt: 123 })).toBeNull();
+  });
+
+  it('does not trust invalid email or status values as typed data', () => {
+    expect(parseContactSubmission({ ...valid, email: 123 })?.email).toBeUndefined();
+    expect(parseContactSubmission({ ...valid, status: '__proto__' })?.status).toBe('new');
+  });
+});

@@ -7,9 +7,22 @@ export async function GET(request: NextRequest) {
         const monthParam = searchParams.get('month');
         const yearParam = searchParams.get('year');
 
+        // Reject malformed values instead of silently accepting parseInt prefixes.
+        if (monthParam !== null && !/^(?:[1-9]|1[0-2])$/.test(monthParam)) {
+            return NextResponse.json({ error: 'Invalid month. Use a value from 1 to 12.' }, { status: 400 });
+        }
+        if (yearParam !== null && !/^\d{4}$/.test(yearParam)) {
+            return NextResponse.json({ error: 'Invalid year.' }, { status: 400 });
+        }
+
+        const parsedYear = yearParam === null ? undefined : Number(yearParam);
+        if (parsedYear !== undefined && (parsedYear < 2000 || parsedYear > 2100)) {
+            return NextResponse.json({ error: 'Invalid year.' }, { status: 400 });
+        }
+
         // The public API accepts 1-indexed months; internal Date APIs use 0-11.
-        const month = monthParam ? parseInt(monthParam, 10) - 1 : undefined;
-        const year = yearParam ? parseInt(yearParam, 10) : undefined;
+        const month = monthParam === null ? undefined : Number(monthParam) - 1;
+        const year = parsedYear;
 
         const {
             data: contests,

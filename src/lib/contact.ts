@@ -28,6 +28,15 @@ export interface ContactSubmissionInput {
 }
 
 export function validateContactSubmission(input: Partial<ContactSubmissionInput>): ContactSubmissionInput | null {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+    if (
+        (input.type !== undefined && typeof input.type !== 'string') ||
+        (input.name !== undefined && typeof input.name !== 'string') ||
+        (input.subject !== undefined && typeof input.subject !== 'string') ||
+        (input.message !== undefined && typeof input.message !== 'string') ||
+        (input.email !== undefined && typeof input.email !== 'string')
+    ) return null;
+
     const type = input.type;
     const name = input.name?.trim();
     const subject = input.subject?.trim();
@@ -50,7 +59,7 @@ export function validateContactSubmission(input: Partial<ContactSubmissionInput>
         return null;
     }
 
-    if (email && email.length > 120) {
+    if (email && (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
         return null;
     }
 
