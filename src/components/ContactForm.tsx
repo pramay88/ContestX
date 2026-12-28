@@ -201,7 +201,7 @@ export function ContactForm() {
                     required
                     minLength={10}
                     maxLength={2000}
-                    rows={6}
+                    rows={4}
                     className="cx-form-input cx-form-textarea"
                     placeholder="Write your message here..."
                 />

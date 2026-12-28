@@ -885,3 +885,86 @@
         padding-bottom: 24px;
     }
 }
+
+.cx-page-wrap:has(.cx-auth-layout),
+.cx-page-wrap:has(.cx-contact-hero) {
+    padding-top: 6px;
+    gap: 20px;
+}
+
+.cx-page-topbar {
+    min-height: 26px;
+}
+
+.cx-contact-hero {
+    padding-block: 22px;
+}
+
+.cx-contact-form-panel {
+    padding: 18px;
+}
+
+.cx-contact-form-header {
+    margin-bottom: 12px;
+}
+
+.cx-form {
+    gap: 12px;
+}
+
+.cx-form-textarea {
+    min-height: 104px;
+}
+
+.cx-auth-layout {
+    padding-block: 28px;
+    gap: 32px;
+}
+
+.cx-auth-card {
+    padding: 20px;
+}
+
+.cx-auth-card h2 {
+    margin-top: 14px;
+}
+
+.cx-auth-form {
+    gap: 12px;
+    margin-block: 16px 12px;
+}
+
+.cx-auth-google {
+    padding-block: 10px;
+}
+
+.cx-auth-terms {
+    line-height: 1.5;
+}
+
+@media (min-width: 901px) and (max-height: 850px) {
+
+    .cx-page-wrap:has(.cx-auth-layout),
+    .cx-page-wrap:has(.cx-contact-hero) {
+        gap: 14px;
+        padding-top: 4px;
+    }
+
+    .cx-page-topbar {
+        min-height: 24px;
+    }
+
+    .cx-auth-layout,
+    .cx-contact-hero {
+        padding-block: 20px;
+    }
+
+    .cx-auth-copy h1,
+    .cx-contact-heading h1 {
+        margin-block: 12px 10px;
+    }
+
+    .cx-auth-note {
+        margin-top: 16px;
+    }
+}
