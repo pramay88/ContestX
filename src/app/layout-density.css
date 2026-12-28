@@ -190,6 +190,8 @@ body {
 
 .cx-contests-aside {
   min-height: 0;
+  height: auto;
+  align-self: start;
 }
 
 .cx-calendar-loading {
@@ -228,9 +230,6 @@ body {
     padding: 4px !important;
   }
 
-  .cx-contests-aside {
-    height: calc(100vh - 6.5rem) !important;
-  }
 }
 
 @media (max-width: 1023px) {
@@ -543,4 +542,579 @@ textarea.cx-form-input {
     .cx-account-page {
         padding: 24px 16px 32px;
     }
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVENESS — shared overrides
+   Keep these rules after the density layer so
+   narrow layouts cannot inherit desktop columns.
+========================================= */
+
+@media (max-width: 900px) {
+  .cx-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cx-hero-copy,
+  .cx-hero-visual {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .cx-hero-side-label {
+    display: none;
+  }
+
+  .cx-platform-section,
+  .cx-capabilities {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cx-contact-hero,
+  .cx-auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .cx-shell {
+    width: min(100% - 32px, 520px);
+  }
+
+  .cx-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-block: 34px 38px;
+  }
+
+  .cx-hero-copy {
+    min-width: 0;
+  }
+
+  .cx-hero .cx-eyebrow {
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 8px;
+    line-height: 1.5;
+  }
+
+  .cx-hero h1 {
+    max-width: 100%;
+    margin-top: 22px;
+    font-size: clamp(39px, 11.4vw, 52px);
+    line-height: .96;
+    letter-spacing: -.075em;
+    overflow-wrap: normal;
+  }
+
+  .cx-hero-description {
+    max-width: 42rem;
+    margin-top: 18px;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .cx-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .cx-hero-actions .cx-button-primary {
+    width: 100%;
+  }
+
+  .cx-hero-actions .cx-button-quiet {
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .cx-hero-meta {
+    margin-top: 22px;
+    padding-top: 12px;
+    gap: 8px;
+  }
+
+  .cx-hero-visual {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+  }
+
+  .cx-live-picture-panel {
+    width: 100%;
+    min-width: 0;
+    box-shadow: 5px 7px 0 rgba(25, 27, 26, .045);
+  }
+
+  .cx-live-picture-heading {
+    padding: 16px 15px 0;
+    gap: 10px;
+  }
+
+  .cx-live-picture-heading h2 {
+    margin-top: 9px;
+    font-size: clamp(25px, 7.5vw, 32px);
+    line-height: 1;
+  }
+
+  .cx-live-picture-indicator {
+    padding: 6px 7px;
+    font-size: 7px;
+  }
+
+  .cx-live-picture-description {
+    margin: 9px 15px 12px;
+    font-size: 11px;
+  }
+
+  .cx-live-picture-stats {
+    padding-inline: 10px;
+  }
+
+  .cx-live-picture-footer {
+    margin-top: 10px;
+    padding: 11px 12px;
+    font-size: 7px;
+  }
+
+  .cx-platform-section,
+  .cx-stats-section,
+  .cx-capabilities {
+    padding-block: 38px;
+  }
+
+  .cx-platform-section {
+    gap: 18px;
+  }
+
+  .cx-platform-content {
+    padding-top: 0;
+  }
+
+  .cx-platform-content > section > div:nth-child(2) {
+    padding-block: 15px;
+  }
+
+  .cx-platform-content > section > div:nth-child(2) > div > div {
+    padding-inline: 14px;
+  }
+
+  .cx-platform-note {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 9px;
+  }
+
+  .cx-final-cta {
+    min-height: 0;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 22px;
+    padding: 26px 20px;
+  }
+
+  .cx-cta-content h2 {
+    margin-top: 14px;
+    font-size: clamp(38px, 10vw, 52px);
+  }
+
+  .cx-cta-content p {
+    margin-top: 12px;
+  }
+
+  .cx-button-light {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .cx-footer-wrap {
+    margin-top: 34px;
+  }
+
+  /* Public informational pages */
+  .cx-page-wrap {
+    padding: 10px 14px 24px;
+    gap: 28px;
+  }
+
+  .cx-page-topbar {
+    min-height: 28px;
+    gap: 8px;
+  }
+
+  .cx-page-topbar .cx-eyebrow {
+    font-size: 8px;
+    letter-spacing: .09em;
+  }
+
+  .cx-auth-layout,
+  .cx-contact-hero,
+  .cx-about-hero {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 22px 17px;
+    border-radius: 19px;
+  }
+
+  .cx-auth-copy h1,
+  .cx-contact-heading h1 {
+    margin: 16px 0 12px;
+    font-size: clamp(36px, 10vw, 48px);
+    line-height: .98;
+  }
+
+  .cx-auth-copy > p,
+  .cx-contact-heading > p {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  .cx-auth-note {
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  .cx-auth-note-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .cx-auth-card {
+    min-width: 0;
+    padding: 17px;
+    border-radius: 17px;
+  }
+
+  .cx-contact-form-card {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .cx-form {
+    gap: 14px;
+  }
+
+  .cx-form-field {
+    gap: 7px;
+  }
+
+  .cx-form-input {
+    min-height: 42px;
+    padding-block: 10px;
+  }
+
+  .cx-form-textarea {
+    min-height: 112px;
+  }
+
+  .cx-form-submit {
+    min-height: 46px;
+    padding-block: 11px;
+  }
+
+  .cx-auth-card h2 {
+    margin-top: 17px;
+    font-size: 26px;
+  }
+
+  .cx-contact-form-panel {
+    min-width: 0;
+  }
+
+  .cx-contact-form-footnote {
+    margin-top: 12px;
+  }
+
+  .cx-about-hero h1 {
+    margin-top: 22px;
+    font-size: clamp(40px, 11vw, 54px);
+    line-height: .98;
+  }
+
+  .cx-about-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .cx-about-intro p {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .cx-about-stamp {
+    position: static;
+    width: fit-content;
+    height: auto;
+    margin-top: 20px;
+    padding: 10px 13px;
+    flex-direction: row;
+    border-radius: 999px;
+    transform: none;
+  }
+
+  .cx-principles-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .cx-principles-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cx-about-cta {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px 19px;
+    border-radius: 19px;
+  }
+
+  .cx-primary-link {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Auth/contact forms should scroll naturally, never clip their actions. */
+  .cx-auth-layout,
+  .cx-contact-hero,
+  .cx-auth-card,
+  .cx-contact-form-card {
+    overflow: visible;
+  }
+
+  /* Calendar controls and month grid */
+  .cx-contests-wrap {
+    width: calc(100% - 16px);
+    padding: 8px 0 12px;
+  }
+
+  .cx-contests-panel {
+    border-radius: 15px;
+  }
+
+  .cx-contests-toolbar {
+    align-items: center;
+    gap: 9px;
+    padding: 10px 10px 11px;
+  }
+
+  .cx-contests-toolbar > div:first-child {
+    max-width: 100%;
+    gap: 3px;
+  }
+
+  .cx-contests-toolbar > div:first-child button {
+    min-height: 36px;
+    padding-inline: 10px;
+  }
+
+  .cx-contests-toolbar > div:nth-child(2) {
+    width: 100%;
+    padding-right: 42px;
+  }
+
+  .cx-contests-toolbar input[type="search"] {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .cx-contests-toolbar .cx-contests-refresh {
+    top: auto;
+    right: 10px;
+    bottom: 12px;
+  }
+
+  .cx-contests-grid {
+    padding: 8px;
+    gap: 10px;
+  }
+
+  .cx-calendar-day {
+    min-width: 0;
+    min-height: 48px !important;
+    padding: 3px 2px !important;
+    gap: 2px !important;
+    border-radius: 6px !important;
+  }
+
+  .cx-calendar-day > div:first-child {
+    width: 17px;
+    height: 17px;
+    font-size: 9px;
+  }
+
+  .cx-calendar-day > div:nth-child(n + 2) {
+    font-size: 7px;
+    line-height: 1.1;
+  }
+
+  .cx-contests-aside {
+    padding: 10px !important;
+  }
+
+  .cx-contests-aside .MuiBadge-badge {
+    min-width: 16px;
+    height: 16px;
+    font-size: 9px;
+  }
+
+  /* Account/admin content */
+  .cx-account-page {
+    padding: 16px 14px 28px;
+  }
+
+  .cx-profile-page > div {
+    padding: 18px;
+  }
+
+  .cx-admin-page h1 {
+    font-size: 26px;
+  }
+
+  /* Bottom navigation is fixed; reserve enough room for it and device safe area. */
+  .cx-home,
+  .cx-page-shell,
+  .cx-contests-page,
+  .cx-account-page {
+    scroll-margin-bottom: 100px;
+  }
+}
+
+@media (max-width: 360px) {
+  .cx-shell {
+    width: calc(100% - 26px);
+  }
+
+  .cx-hero h1 {
+    font-size: clamp(36px, 11.2vw, 42px);
+  }
+
+  .cx-hero .cx-eyebrow {
+    font-size: 7px;
+    letter-spacing: .08em;
+  }
+
+  .cx-live-picture-heading {
+    padding-inline: 12px;
+  }
+
+  .cx-live-picture-heading h2 {
+    font-size: 25px;
+  }
+
+  .cx-live-picture-stats {
+    padding-inline: 6px;
+  }
+
+  .cx-contests-toolbar > div:first-child button {
+    padding-inline: 8px;
+  }
+
+  .cx-calendar-day {
+    min-height: 42px !important;
+  }
+
+  .cx-auth-layout,
+  .cx-contact-hero,
+  .cx-about-hero {
+    padding-inline: 14px;
+  }
+}
+
+/* Respect touch targets and safe areas on mobile devices. */
+@media (max-width: 767px) {
+  .cx-home {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .cx-home .cx-button-primary,
+  .cx-home .cx-button-light,
+  .cx-primary-link {
+    min-height: 44px;
+  }
+
+  .cx-contests-toolbar button,
+  .cx-page-shell button {
+    touch-action: manipulation;
+  }
+}
+
+
+/* About-page principles were missing a dedicated responsive grid. */
+.cx-principles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+.cx-principle-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--bg-card);
+}
+
+.cx-principle-card h3 {
+  margin: 22px 0 8px;
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.cx-principle-card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+  .cx-principles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .cx-principles-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .cx-principle-card {
+    padding: 17px;
+  }
+
+  .cx-principle-card h3 {
+    margin-top: 15px;
+  }
+
+  .cx-page-wrap > footer {
+    margin-top: 8px;
+  }
+
+  .cx-page-wrap > footer > div {
+    padding-inline: 0;
+  }
+}
+
+
+/* Keep the fixed mobile navigation clear of the document content. */
+.cx-app-main {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .cx-app-main {
+    padding-bottom: 0;
+  }
 }

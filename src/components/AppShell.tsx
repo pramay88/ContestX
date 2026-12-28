@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Home, CalendarDays, Info, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ContestaLogo } from '@/components/ContestaLogo';
@@ -8,10 +9,10 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { AccountMenu } from '@/components/auth/AccountMenu';
 
 const NAV_ITEMS = [
-    { href: '/', label: 'Home', icon: '⌂' },
-    { href: '/contests', label: 'Contests', icon: '◷' },
-    { href: '/about', label: 'About', icon: '↗' },
-    { href: '/contact', label: 'Contact', icon: '✳' },
+    { href: '/', label: 'Home', icon: Home },
+    { href: '/contests', label: 'Contests', icon: CalendarDays },
+    { href: '/about', label: 'About', icon: Info },
+    { href: '/contact', label: 'Contact', icon: Mail },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -216,17 +217,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                         : 'transparent',
                                 }}
                             >
-                                <span
+                                <item.icon
                                     aria-hidden="true"
-                                    className="text-lg leading-5"
+                                    size={18}
+                                    strokeWidth={active ? 2.4 : 1.8}
                                     style={{
                                         color: active
                                             ? 'var(--accent)'
                                             : 'var(--text-muted)',
                                     }}
-                                >
-                                    {item.icon}
-                                </span>
+                                />
 
                                 <span className="truncate text-[10px] font-semibold">
                                     {item.label}
@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
 
             {/* Page content */}
-            <main className="min-w-0 pb-24 md:pb-0 md:pt-20">
+            <main className="cx-app-main min-w-0 md:pb-0 md:pt-20">
                 {children}
             </main>
         </div>

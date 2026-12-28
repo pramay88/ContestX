@@ -13,7 +13,7 @@ function Stat({
     highlight?: boolean;
 }) {
     return (
-        <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0 px-4 py-3 text-left sm:flex sm:flex-col sm:items-center sm:gap-2 sm:px-6 sm:py-8 sm:text-center">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-(--text-muted)">
                 {highlight && (
                     <span className="relative flex h-1.5 w-1.5">
@@ -23,10 +23,10 @@ function Stat({
                 )}
                 {label}
             </div>
-            <div className="font-mono text-4xl font-semibold tabular-nums tracking-tight text-(--text-primary)">
+            <div className="col-start-2 row-span-2 row-start-1 font-mono text-2xl font-semibold tabular-nums tracking-tight text-(--text-primary) sm:text-4xl">
                 {value}
             </div>
-            <div className="text-sm text-(--text-muted)">{description}</div>
+            <div className="min-w-0 text-xs leading-snug text-(--text-muted) sm:text-sm">{description}</div>
         </div>
     );
 }
