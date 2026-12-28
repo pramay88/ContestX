@@ -15,7 +15,7 @@ export default async function AdminPage() {
   const stats = await getContactSubmissionStats();
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-10 md:px-8">
+    <section className="cx-account-page cx-admin-page mx-auto w-full max-w-6xl px-5 py-8 md:px-8">
       <Link href="/contests" className="mb-7 inline-flex items-center gap-2 text-sm font-medium text-(--text-muted) hover:text-(--text-primary)"><ArrowLeft size={15} /> Back to ContestX</Link>
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-(--accent)">ContestX / Administration</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Admin dashboard</h1><p className="mt-2 text-sm text-(--text-muted)">Private operational overview and recent user messages.</p></div>

@@ -78,10 +78,10 @@ export default function ContestsPage() {
     const isBoth = mobileView === 'both';
 
     return (
-        <main ref={containerRef} className="bg-(--bg-page)">
-            <div className="mx-auto flex max-w-[1300px] flex-col gap-6 px-4 py-6 md:px-6 lg:py-8">
-                <section className="overflow-hidden rounded-4xl border" style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-sm)' }}>
-                    <div className="relative flex flex-wrap items-center justify-between gap-4 border-b p-5 pr-16 md:pr-5" style={{ borderColor: 'var(--border)' }}>
+        <main ref={containerRef} className="cx-contests-page bg-(--bg-page)">
+            <div className="cx-contests-wrap mx-auto flex max-w-[1300px] flex-col gap-5 px-4 py-5 md:px-6 lg:py-6">
+                <section className="cx-contests-panel overflow-hidden rounded-3xl border" style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', boxShadow: 'var(--shadow-sm)' }}>
+                    <div className="cx-contests-toolbar relative flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 pr-16 md:pr-4" style={{ borderColor: 'var(--border)' }}>
                         <div className="gap-2 flex flex-wrap items-center">
                             <button
                                 type="button"
@@ -153,7 +153,7 @@ export default function ContestsPage() {
                     </div>
 
                     <div
-                        className={`grid gap-6 p-5 ${isBoth ? 'lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_388px]' : ''}`}
+                        className={`cx-contests-grid grid gap-4 p-4 ${isBoth ? 'lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_388px]' : ''}`}
                     >
                         {showCalendar && (
                             <div className={`space-y-4 ${isBoth ? 'hidden lg:block' : ''}`}>
@@ -174,8 +174,8 @@ export default function ContestsPage() {
                             <aside
                                 className={
                                     isBoth
-                                        ? 'sticky top-24 hidden h-[calc(100vh-7rem)] rounded-[28px] border p-4 lg:block'
-                                        : 'rounded-[28px] border p-4 lg:mx-6'
+                                        ? 'cx-contests-aside sticky top-24 hidden h-[calc(100vh-7rem)] rounded-2xl border p-3.5 lg:block'
+                                        : 'cx-contests-aside rounded-2xl border p-3.5 lg:mx-4'
                                 }
                                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
                             >

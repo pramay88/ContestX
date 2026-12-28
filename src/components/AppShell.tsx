@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 `}
             >
                 <div
-                    className="pointer-events-auto flex h-[62px] w-full max-w-[920px] items-center justify-between gap-3 rounded-full border px-3 shadow-lg backdrop-blur-2xl sm:px-5"
+                    className="pointer-events-auto flex h-[58px] w-full max-w-[880px] items-center justify-between gap-3 rounded-full border px-3 shadow-lg backdrop-blur-2xl sm:px-5"
                     style={{
                         background: 'var(--bg-header)',
                         borderColor: 'var(--border)',
@@ -95,9 +95,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         aria-label="ContestX home"
                         className="flex shrink-0 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
                     >
-                        <ContestaLogo className="h-9 w-9" />
+                        <ContestaLogo className="h-8 w-8" />
 
-                        <span className="text-xl font-extrabold tracking-[-0.06em]">
+                        <span className="text-[18px] font-extrabold tracking-[-0.06em]">
                             Contest
                             <span style={{ color: 'var(--accent)' }}>X</span>
                         </span>
@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {/* Navigation links */}
                     <nav
                         aria-label="Main navigation"
-                        className="flex items-center gap-1"
+                        className="flex items-center gap-0.5"
                     >
                         {NAV_ITEMS.map((item) => {
                             const active = isActive(item.href);
@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                     href={item.href}
                                     onClick={handleNavigation}
                                     aria-current={active ? 'page' : undefined}
-                                    className="relative rounded-full px-4 py-2.5 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
+                                    className="relative rounded-full px-3.5 py-2 text-[12px] font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
                                     style={{
                                         color: active
                                             ? 'var(--text-primary)'
@@ -152,16 +152,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </header>
 
             {/* Mobile brand header */}
-            <header className="flex h-[64px] items-center justify-between px-4 md:hidden">
+            <header className="flex h-[58px] items-center justify-between px-4 md:hidden">
                 <Link
                     href="/"
                     onClick={handleNavigation}
                     aria-label="ContestX home"
                     className="flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--accent)"
                 >
-                    <ContestaLogo className="h-9 w-9 shrink-0" />
+                    <ContestaLogo className="h-8 w-8 shrink-0" />
 
-                    <span className="text-[1.45rem] font-extrabold tracking-[-0.065em]">
+                    <span className="text-[1.3rem] font-extrabold tracking-[-0.065em]">
                         Contest
                         <span style={{ color: 'var(--accent)' }}>X</span>
                     </span>
@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
 
             {/* Page content */}
-            <main className="min-w-0 pb-24 md:pb-0 md:pt-24">
+            <main className="min-w-0 pb-24 md:pb-0 md:pt-20">
                 {children}
             </main>
         </div>

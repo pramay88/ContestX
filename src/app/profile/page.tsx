@@ -12,7 +12,7 @@ export default async function ProfilePage() {
   if (!user) redirect("/login?next=%2Fprofile");
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-5 py-12 md:px-8">
+    <section className="cx-account-page cx-profile-page mx-auto w-full max-w-3xl px-5 py-8 md:px-8">
       <Link
         href="/contests"
         className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-(--text-muted) hover:text-(--text-primary)"

@@ -12,10 +12,10 @@ export function SiteFooter() {
     return (
         <footer className="border-t border-(--border)">
 
-            <div className="mx-auto max-w-[1300px] px-4 py-12 md:px-6 md:py-14">
+            <div className="mx-auto max-w-[1240px] px-4 py-9 md:px-6 md:py-10">
 
                 {/* Main footer */}
-                <div className="flex flex-col justify-between gap-10 md:flex-row md:items-start">
+                <div className="flex flex-col justify-between gap-8 md:flex-row md:items-start">
 
                     {/* Brand */}
                     <div className="max-w-md space-y-4">
@@ -83,7 +83,7 @@ export function SiteFooter() {
                 </div>
 
                 {/* Bottom bar */}
-                <div className="mt-12 flex flex-col gap-3 border-t border-(--border) pt-6 text-xs text-(--text-muted) sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-9 flex flex-col gap-3 border-t border-(--border) pt-6 text-xs text-(--text-muted) sm:flex-row sm:items-center sm:justify-between">
 
                     <span>
                         © {new Date().getFullYear()} ContestX. All rights reserved.

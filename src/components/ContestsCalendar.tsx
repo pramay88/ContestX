@@ -148,7 +148,7 @@ export function ContestsCalendar({ events, loading, currentDate, onNavigate, sel
 
     if (loading) {
         return (
-            <div className="w-full rounded-2xl animate-pulse"
+            <div className="cx-calendar-loading w-full rounded-2xl animate-pulse"
                 style={{ height: 480, background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
                 <div className="p-4 border-b" style={{ borderColor: 'var(--border)' }}>
                     <div className="h-6 w-40 rounded-lg" style={{ background: 'var(--border)' }} />
@@ -269,7 +269,7 @@ export function ContestsCalendar({ events, loading, currentDate, onNavigate, sel
                                 <div
                                     key={idx}
                                     onClick={() => handleDayClick(day, dayEvents)}
-                                    className="min-h-20 sm:min-h-[90px] p-1.5 rounded-xl transition-all duration-100 select-none flex flex-col gap-0.5"
+                                    className="cx-calendar-day min-h-20 sm:min-h-[90px] p-1.5 rounded-lg transition-all duration-100 select-none flex flex-col gap-0.5"
                                     style={{
                                         background: todayFlag ? 'var(--today-bg)' : isActive ? 'var(--accent-light)' : selected ? 'var(--accent-light)' : inMonth ? 'transparent' : 'var(--border-subtle)',
                                         border: todayFlag ? '2px solid var(--today-ring)' : isActive ? '2px solid var(--accent)' : selected ? '1.5px solid var(--accent)' : '1px solid var(--border-subtle)',
