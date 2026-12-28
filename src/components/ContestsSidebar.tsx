@@ -101,7 +101,7 @@ export function ContestsSidebar({
     }, [filteredContests]);
 
     return (
-        <div className="flex h-full max-h-[80vh] flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
             <h2 className="shrink-0 text-sm font-bold" style={{ fontFamily: 'var(--font-jetbrains-mono), monospace', color: 'var(--text-primary)' }}>
                 Upcoming Contests
             </h2>
@@ -124,8 +124,9 @@ export function ContestsSidebar({
                         >
                             <button
                                 type="button"
+                                aria-pressed={currentFilter === filter.key}
                                 onClick={() => onFilterChange(filter.key)}
-                                className="w-full cursor-pointer rounded-lg py-1.5 text-[11px] font-semibold transition-all duration-150"
+                                className="w-full cursor-pointer rounded-lg py-1.5 text-[11px] font-semibold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent)"
                                 style={{
                                     fontFamily: 'var(--font-jetbrains-mono), monospace',
                                     background: currentFilter === filter.key ? 'var(--bg-card)' : 'transparent',
@@ -140,7 +141,7 @@ export function ContestsSidebar({
                 </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+            <div className="max-h-[min(65vh,42rem)] overflow-y-auto overscroll-contain pr-0.5">
                 {loading && (
                     <>
                         <SkeletonDateGroup />

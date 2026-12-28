@@ -1,7 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PLATFORM_OPTIONS, DifficultyFilter } from '@/app/contests/constants';
 import { PlatformIcon } from './PlatformIcon';
-import { SlidersHorizontal, Check, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { getPlatformColor } from '@/lib/platforms';
 
 interface PlatformFilterProps {
@@ -10,6 +12,8 @@ interface PlatformFilterProps {
     difficultyFilter: DifficultyFilter;
     onDifficultyChange: (value: DifficultyFilter) => void;
     isLoading: boolean;
+    /** Inline presentation is used inside the mobile bottom sheet to avoid clipped popovers. */
+    presentation?: 'popover' | 'inline';
 }
 
 const DIFFICULTY_OPTIONS: { key: DifficultyFilter; label: string }[] = [
@@ -21,126 +25,169 @@ const DIFFICULTY_OPTIONS: { key: DifficultyFilter; label: string }[] = [
     { key: 'unknown', label: 'Unknown' },
 ];
 
-export function PlatformFilter({ selectedPlatforms, onPlatformChange, difficultyFilter, onDifficultyChange, isLoading }: PlatformFilterProps) {
-    const [isOpen, setIsOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
+export function PlatformFilter({
+    selectedPlatforms,
+    onPlatformChange,
+    difficultyFilter,
+    onDifficultyChange,
+    isLoading,
+    presentation = 'popover',
+}: PlatformFilterProps) {
+    const [isOpen, setIsOpen] = useState(presentation === 'inline');
+    const rootRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const isInline = presentation === 'inline';
 
     useEffect(() => {
-        const handler = (e: MouseEvent) => {
-            if (ref.current && !ref.current.contains(e.target as Node)) setIsOpen(false);
-        };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, []);
+        if (isInline) return;
 
-    const toggle = (value: string) => {
+        const handlePointerDown = (event: PointerEvent) => {
+            if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && isOpen) {
+                setIsOpen(false);
+                triggerRef.current?.focus();
+            }
+        };
+
+        document.addEventListener('pointerdown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('pointerdown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isInline, isOpen]);
+
+    const toggle = useCallback((value: string) => {
         if (isLoading) return;
-        onPlatformChange(
-            selectedPlatforms.includes(value)
-                ? selectedPlatforms.filter(p => p !== value)
-                : [...selectedPlatforms, value]
-        );
-    };
+        const next = selectedPlatforms.includes(value)
+            ? selectedPlatforms.filter((platform) => platform !== value)
+            : [...selectedPlatforms, value];
+        onPlatformChange(next);
+    }, [isLoading, onPlatformChange, selectedPlatforms]);
 
     const clearAll = () => {
-        if (!isLoading) {
-            onPlatformChange([]);
-            onDifficultyChange('all');
-        }
+        if (isLoading) return;
+        onPlatformChange([]);
+        onDifficultyChange('all');
     };
+
     const activeCount = selectedPlatforms.length + (difficultyFilter !== 'all' ? 1 : 0);
 
     return (
-        <div className="relative" ref={ref}>
-            {/* Trigger */}
-            <button
-                onClick={() => !isLoading && setIsOpen(v => !v)}
-                disabled={isLoading}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                style={{
-                    fontFamily: 'var(--font-jetbrains-mono), monospace',
-                    background: isOpen || activeCount > 0 ? 'var(--accent-light)' : 'var(--bg-card)',
-                    borderColor: isOpen || activeCount > 0 ? 'var(--accent)' : 'var(--border)',
-                    color: isOpen || activeCount > 0 ? 'var(--accent)' : 'var(--text-secondary)',
-                }}
-            >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Filters
-                {activeCount > 0 && (
-                    <span className="flex items-center justify-center w-4 h-4 rounded-full text-[10px] font-bold text-white"
-                        style={{ background: 'var(--accent)' }}>
-                        {activeCount}
-                    </span>
-                )}
-            </button>
+        <div className="relative inline-flex min-w-0" ref={rootRef}>
+            {!isInline && (
+                <button
+                    ref={triggerRef}
+                    type="button"
+                    data-testid="platform-filter-trigger"
+                    aria-expanded={isOpen}
+                    aria-controls="platform-filter-options"
+                    onClick={() => !isLoading && setIsOpen((open) => !open)}
+                    disabled={isLoading}
+                    className="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    style={{
+                        fontFamily: 'var(--font-jetbrains-mono), monospace',
+                        background: isOpen || activeCount > 0 ? 'var(--accent-light)' : 'var(--bg-card)',
+                        borderColor: isOpen || activeCount > 0 ? 'var(--accent)' : 'var(--border)',
+                        color: isOpen || activeCount > 0 ? 'var(--accent)' : 'var(--text-secondary)',
+                    }}
+                >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    Filters
+                    {activeCount > 0 && (
+                        <span className="flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
+                            style={{ background: 'var(--accent)' }}>
+                            {activeCount}
+                        </span>
+                    )}
+                </button>
+            )}
 
-            {/* Dropdown — right-aligned to stay on screen */}
             {isOpen && (
                 <div
-                    className="absolute top-full right-0 mt-2 w-60 rounded-2xl overflow-hidden z-50"
+                    id="platform-filter-options"
+                    data-testid="platform-filter-options"
+                    className={`${isInline ? 'relative mt-0 w-full' : 'absolute right-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-2rem)]'} overflow-hidden rounded-2xl border`}
                     style={{
                         background: 'var(--bg-card)',
-                        border: '1px solid var(--border)',
+                        borderColor: 'var(--border)',
                         boxShadow: 'var(--shadow-md)',
                     }}
                 >
-                    {/* Panel header */}
-                    <div className="flex items-center justify-between px-3 py-2 border-b"
+                    <div className="flex items-center justify-between gap-2 border-b px-3 py-2"
                         style={{ borderColor: 'var(--border)', background: 'var(--bg-card-hover)' }}>
                         <span className="text-[11px] font-bold tracking-wider"
                             style={{ fontFamily: 'var(--font-jetbrains-mono), monospace', color: 'var(--text-muted)' }}>
                             GLOBAL FILTERS
                         </span>
                         {activeCount > 0 && (
-                            <button onClick={clearAll}
-                                className="flex items-center gap-0.5 text-[11px] font-semibold"
+                            <button type="button" onClick={clearAll} disabled={isLoading}
+                                data-testid="platform-filter-clear"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-[11px] font-semibold disabled:opacity-50"
                                 style={{ color: 'var(--accent)' }}>
-                                <X className="w-3 h-3" /> Clear
+                                <X className="h-3 w-3" /> Clear
                             </button>
                         )}
                     </div>
 
-                    {/* Options */}
-                    <div className="p-1.5 flex flex-col gap-0.5 max-h-72 overflow-y-auto">
-                        {PLATFORM_OPTIONS.map(opt => {
-                            const isActive = selectedPlatforms.includes(opt.value);
-                            const color = getPlatformColor(opt.value);
-                            return (
-                                <div
-                                    key={opt.value}
-                                    onClick={() => toggle(opt.value)}
-                                    className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer transition-all"
-                                    style={{ background: isActive ? `${color}14` : 'transparent' }}
-                                    onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = 'var(--border-subtle)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.background = isActive ? `${color}14` : 'transparent'; }}
-                                >
-                                    {/* Checkbox */}
-                                    <div className="w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-all"
-                                        style={{ borderColor: isActive ? color : 'var(--border)', background: isActive ? color : 'transparent' }}>
-                                        {isActive && <Check className="w-2.5 h-2.5 text-white" />}
-                                    </div>
-                                    <PlatformIcon resource={opt.value} className="w-3.5 h-3.5 shrink-0" />
-                                    <span className="text-xs font-medium"
-                                        style={{ color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)', fontFamily: 'var(--font-inter), sans-serif' }}>
-                                        {opt.label}
-                                    </span>
-                                </div>
-                            );
-                        })}
-                    </div>
+                    <fieldset disabled={isLoading} className="min-w-0 border-0 p-1.5">
+                        <legend className="sr-only">Contest platforms</legend>
+                        <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto overscroll-contain">
+                            {PLATFORM_OPTIONS.map((option) => {
+                                const checked = selectedPlatforms.includes(option.value);
+                                const color = getPlatformColor(option.value);
+                                const checkboxId = `platform-filter-${option.value.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
-                    <div className="px-3 py-3 border-t" style={{ borderColor: 'var(--border)' }}>
-                        <div className="mb-2 text-xs font-bold text-gray-500" style={{ fontFamily: 'var(--font-jetbrains-mono), monospace' }}>
-                            Difficulty
+                                return (
+                                    <label
+                                        key={option.value}
+                                        htmlFor={checkboxId}
+                                        data-testid={`platform-option-${option.value}`}
+                                        className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors has-[:disabled]:cursor-not-allowed"
+                                        style={{ background: checked ? `${color}14` : 'transparent' }}
+                                    >
+                                        <input
+                                            id={checkboxId}
+                                            type="checkbox"
+                                            name="contest-platform"
+                                            value={option.value}
+                                            checked={checked}
+                                            disabled={isLoading}
+                                            onChange={() => toggle(option.value)}
+                                            className="h-4 w-4 shrink-0 cursor-pointer rounded accent-(--accent) disabled:cursor-not-allowed"
+                                            style={{ accentColor: color }}
+                                        />
+                                        <PlatformIcon resource={option.value} className="h-3.5 w-3.5 shrink-0" />
+                                        <span className="min-w-0 flex-1 text-xs font-medium"
+                                            style={{ color: checked ? 'var(--text-primary)' : 'var(--text-secondary)', fontFamily: 'var(--font-inter), sans-serif' }}>
+                                            {option.label}
+                                        </span>
+                                    </label>
+                                );
+                            })}
                         </div>
+                    </fieldset>
+
+                    <div className="border-t px-3 py-3" style={{ borderColor: 'var(--border)' }}>
+                        <label htmlFor="contest-difficulty-filter" className="mb-2 block text-xs font-bold"
+                            style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-jetbrains-mono), monospace' }}>
+                            Difficulty
+                        </label>
                         <select
+                            id="contest-difficulty-filter"
+                            data-testid="contest-difficulty-filter"
                             value={difficultyFilter}
-                            onChange={(e) => onDifficultyChange(e.target.value as DifficultyFilter)}
-                            className="w-full px-2 py-2 text-xs rounded-lg border"
+                            disabled={isLoading}
+                            onChange={(event) => onDifficultyChange(event.target.value as DifficultyFilter)}
+                            className="min-h-10 w-full rounded-lg border px-3 py-2 text-xs outline-none focus-visible:ring-2 disabled:opacity-50"
                             style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                         >
-                            {DIFFICULTY_OPTIONS.map(o => (
-                                <option key={o.key} value={o.key}>{o.label}</option>
+                            {DIFFICULTY_OPTIONS.map((option) => (
+                                <option key={option.key} value={option.key}>{option.label}</option>
                             ))}
                         </select>
                     </div>
